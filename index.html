@@ -1,0 +1,2868 @@
+<!doctype html>
+<html lang="id" class="h-full">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>OEE MONITORING SYSTEM</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body {
+      box-sizing: border-box;
+      font-family: 'Poppins', sans-serif;
+    }
+    * {
+      text-transform: uppercase;
+    }
+    .nav-item {
+      transition: all 0.3s ease;
+      cursor: pointer;
+    }
+    .nav-item:hover {
+      transform: translateY(-2px);
+    }
+    .nav-item.active {
+      background: linear-gradient(135deg, #ec4899 0%, #f472b6 100%);
+      color: white;
+      box-shadow: 0 4px 15px rgba(236, 72, 153, 0.4);
+    }
+    .card {
+      background: white;
+      border-radius: 16px;
+      box-shadow: 0 4px 20px rgba(236, 72, 153, 0.1);
+      border: 1px solid #fce7f3;
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, #ec4899 0%, #f472b6 100%);
+      color: white;
+      border: none;
+      border-radius: 12px;
+      padding: 10px 20px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.3s ease;
+    }
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 15px rgba(236, 72, 153, 0.4);
+    }
+    .btn-secondary {
+      background: linear-gradient(135deg, #a855f7 0%, #c084fc 100%);
+      color: white;
+      border: none;
+      border-radius: 12px;
+      padding: 10px 20px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.3s ease;
+    }
+    .btn-danger {
+      background: linear-gradient(135deg, #ef4444 0%, #f87171 100%);
+      color: white;
+      border: none;
+      border-radius: 12px;
+      padding: 8px 16px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    .btn-edit {
+      background: linear-gradient(135deg, #f59e0b 0%, #fbbf24 100%);
+      color: white;
+      border: none;
+      border-radius: 12px;
+      padding: 8px 16px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    .input-field {
+      border: 2px solid #fce7f3;
+      border-radius: 12px;
+      padding: 10px 16px;
+      width: 100%;
+      transition: all 0.3s ease;
+      background: #fffbfc;
+    }
+    .input-field:focus {
+      outline: none;
+      border-color: #ec4899;
+      box-shadow: 0 0 0 3px rgba(236, 72, 153, 0.2);
+    }
+    .score-card {
+      border-radius: 20px;
+      padding: 24px;
+      color: white;
+      position: relative;
+      overflow: hidden;
+    }
+    .score-card::before {
+      content: '';
+      position: absolute;
+      top: -50%;
+      right: -50%;
+      width: 100%;
+      height: 100%;
+      background: rgba(255,255,255,0.1);
+      border-radius: 50%;
+    }
+    .table-container {
+      overflow-x: auto;
+    }
+    .data-table {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 0;
+    }
+    .data-table th {
+      background: linear-gradient(135deg, #fdf2f8 0%, #fce7f3 100%);
+      padding: 12px 16px;
+      text-align: left;
+      font-weight: 600;
+      color: #be185d;
+      font-size: 12px;
+    }
+    .data-table td {
+      padding: 12px 16px;
+      border-bottom: 1px solid #fce7f3;
+      font-size: 13px;
+    }
+    .data-table tr:hover td {
+      background: #fffbfc;
+    }
+    .tab-btn {
+      padding: 12px 24px;
+      border: 2px solid #fce7f3;
+      background: white;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      font-weight: 500;
+      color: #be185d;
+    }
+    .tab-btn.active {
+      background: linear-gradient(135deg, #ec4899 0%, #f472b6 100%);
+      color: white;
+      border-color: transparent;
+    }
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      padding: 16px 24px;
+      border-radius: 12px;
+      color: white;
+      font-weight: 500;
+      z-index: 1000;
+      animation: slideIn 0.3s ease;
+    }
+    .toast.success {
+      background: linear-gradient(135deg, #10b981 0%, #34d399 100%);
+    }
+    .toast.error {
+      background: linear-gradient(135deg, #ef4444 0%, #f87171 100%);
+    }
+    @keyframes slideIn {
+      from { transform: translateX(100%); opacity: 0; }
+      to { transform: translateX(0); opacity: 1; }
+    }
+    .modal-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0,0,0,0.5);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 999;
+    }
+    .modal-content {
+      background: white;
+      border-radius: 20px;
+      padding: 32px;
+      max-width: 500px;
+      width: 90%;
+      max-height: 80%;
+      overflow-y: auto;
+    }
+    .page.hidden {
+      display: none;
+    }
+  </style>
+</head>
+<body class="h-full bg-gradient-to-br from-pink-50 via-purple-50 to-rose-50">
+  <div id="app" class="h-full flex flex-col">
+    <!-- Header -->
+    <header class="bg-white shadow-lg border-b-4 border-pink-400">
+      <div class="px-6 py-4 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div class="w-12 h-12 rounded-full bg-gradient-to-br from-pink-400 to-purple-500 flex items-center justify-center">
+            <svg class="w-7 h-7 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+            </svg>
+          </div>
+          <div>
+            <h1 id="app-title" class="text-xl font-bold bg-gradient-to-r from-pink-600 to-purple-600 bg-clip-text text-transparent">OEE MONITORING SYSTEM</h1>
+            <p class="text-xs text-pink-400">TIM KEMAS SEKUNDER</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-4">
+          <div class="text-right">
+            <p class="text-sm font-semibold text-gray-700" id="current-date"></p>
+            <p class="text-xs text-pink-400" id="current-time"></p>
+          </div>
+          <div class="w-10 h-10 rounded-full bg-gradient-to-br from-pink-300 to-purple-400 flex items-center justify-center">
+            <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+            </svg>
+          </div>
+        </div>
+      </div>
+      
+      <!-- Navigation -->
+      <nav class="px-6 pb-4">
+        <div class="flex gap-3 flex-wrap">
+          <button class="nav-item active px-6 py-3 rounded-xl font-semibold text-sm flex items-center gap-2 bg-gradient-to-r from-pink-500 to-pink-600 text-white shadow-lg" onclick="appNavigate('dashboard')">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 5a1 1 0 011-1h14a1 1 0 011 1v2a1 1 0 01-1 1H5a1 1 0 01-1-1V5zM4 13a1 1 0 011-1h6a1 1 0 011 1v6a1 1 0 01-1 1H5a1 1 0 01-1-1v-6zM16 13a1 1 0 011-1h2a1 1 0 011 1v6a1 1 0 01-1 1h-2a1 1 0 01-1-1v-6z" />
+            </svg> DASHBOARD
+          </button>
+          <button class="nav-item px-6 py-3 rounded-xl font-semibold text-sm bg-white border-2 border-pink-300 text-pink-600 flex items-center gap-2 hover:bg-pink-50" onclick="appNavigate('input-oee')">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+            </svg> INPUT OEE
+          </button>
+          <button class="nav-item px-6 py-3 rounded-xl font-semibold text-sm bg-white border-2 border-pink-300 text-pink-600 flex items-center gap-2 hover:bg-pink-50" onclick="appNavigate('management')">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+            </svg> MANAGEMENT
+          </button>
+          <button class="nav-item px-6 py-3 rounded-xl font-semibold text-sm bg-white border-2 border-pink-300 text-pink-600 flex items-center gap-2 hover:bg-pink-50" onclick="appNavigate('audit-trail')">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01" />
+            </svg> AUDIT TRAIL
+          </button>
+        </div>
+      </nav>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 overflow-auto p-6">
+      
+      <!-- Dashboard Page -->
+      <div id="page-dashboard" class="page">
+        <!-- FILTER SECTION -->
+        <div class="card p-6 mb-6">
+          <div class="flex justify-between items-start mb-4">
+            <h3 class="text-sm font-bold text-pink-600">🔍 FILTER DATA</h3>
+            <div class="text-right">
+              <p class="text-xs text-gray-600 mb-1">PERIODE TERPILIH:</p>
+              <p class="text-sm font-bold text-pink-600" id="date-range-display">-</p>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div>
+              <label class="block text-xs font-semibold text-pink-600 mb-1">TANGGAL DARI</label>
+              <input type="date" id="filter-date-from" class="input-field" onchange="updateDateRangeDisplay(); applyDashboardFilter()">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-pink-600 mb-1">TANGGAL SAMPAI</label>
+              <input type="date" id="filter-date-to" class="input-field" onchange="updateDateRangeDisplay(); applyDashboardFilter()">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-pink-600 mb-1">PACKER</label>
+              <select id="filter-packer" class="input-field" onchange="applyDashboardFilter()">
+                <option value="">SEMUA PACKER</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-pink-600 mb-1">SHIFT</label>
+              <select id="filter-shift" class="input-field" onchange="applyDashboardFilter()">
+                <option value="">SEMUA SHIFT</option>
+                <option value="Shift 1">SHIFT 1</option>
+                <option value="Shift 2">SHIFT 2</option>
+                <option value="Shift 3">SHIFT 3</option>
+                <option value="Longshift Pagi">LONGSHIFT PAGI</option>
+                <option value="Longshift Malam">LONGSHIFT MALAM</option>
+              </select>
+            </div>
+          </div>
+          <div class="flex gap-3 mt-4">
+            <button class="btn-primary text-xs" onclick="applyDashboardFilter()">🔍 APPLY FILTER</button>
+            <button class="btn-secondary text-xs" onclick="resetDashboardFilter()">↺ RESET</button>
+          </div>
+        </div>
+
+        <!-- SCORE CARDS -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+          <div class="score-card" id="score-card-oee-actual" style="background: linear-gradient(135deg, #10b981 0%, #34d399 100%);">
+            <p class="text-sm opacity-80 mb-1">OEE ACTUAL</p>
+            <p class="text-4xl font-bold" id="score-oee-actual">0%</p>
+            <p class="text-xs opacity-70 mt-2">TARGET: 88%</p>
+          </div>
+          <div class="score-card" style="background: linear-gradient(135deg, #8b5cf6 0%, #a78bfa 100%);">
+            <p class="text-sm opacity-80 mb-1">OEE 365</p>
+            <p class="text-4xl font-bold" id="score-oee-365">0%</p>
+            <p class="text-xs opacity-70 mt-2">YEARLY</p>
+          </div>
+          <div class="score-card" style="background: linear-gradient(135deg, #ec4899 0%, #f472b6 100%);">
+            <p class="text-sm opacity-80 mb-1">TOTAL OUTPUT</p>
+            <p class="text-4xl font-bold" id="score-total-output">0</p>
+            <p class="text-xs opacity-70 mt-2">DUS</p>
+          </div>
+          <div class="score-card" style="background: linear-gradient(135deg, #f59e0b 0%, #fbbf24 100%);">
+            <p class="text-sm opacity-80 mb-1">TOTAL REJECT</p>
+            <p class="text-4xl font-bold" id="score-total-reject">0</p>
+            <p class="text-xs opacity-70 mt-2">DUS</p>
+          </div>
+        </div>
+
+        <!-- ROW 1: OEE TREND & OEE PER MACHINE & A-P-Q BREAKDOWN -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
+          <div class="card p-6">
+            <h3 class="text-sm font-bold text-pink-600 mb-4">📈 OEE TREND (7 HARI)</h3>
+            <div style="position: relative; height: 250px; width: 100%;">
+              <canvas id="chart-oee-trend"></canvas>
+            </div>
+          </div>
+          <div class="card p-6">
+            <h3 class="text-sm font-bold text-pink-600 mb-4">🏭 OEE ACTUAL PER MESIN</h3>
+            <div style="position: relative; height: 250px; width: 100%;">
+              <canvas id="chart-oee-machine"></canvas>
+            </div>
+          </div>
+          <div class="card p-6">
+            <h3 class="text-sm font-bold text-pink-600 mb-4">📊 A-P-Q-A365 BREAKDOWN</h3>
+            <div style="position: relative; height: 250px; width: 100%;">
+              <canvas id="chart-apqa-breakdown"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- ROW 2: TOP 10 ODT, LINE STOP MESIN, LINE STOP NON MESIN -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
+          <div class="card p-6">
+            <h3 class="text-sm font-bold text-pink-600 mb-4">⏱️ TOP 10 ODT (MENIT)</h3>
+            <div style="position: relative; height: 250px; width: 100%;">
+              <canvas id="chart-top-odt"></canvas>
+            </div>
+          </div>
+          <div class="card p-6">
+            <h3 class="text-sm font-bold text-pink-600 mb-4">⚙️ TOP 10 LINE STOP MESIN (MENIT)</h3>
+            <div style="position: relative; height: 250px; width: 100%;">
+              <canvas id="chart-top-line-mesin"></canvas>
+            </div>
+          </div>
+          <div class="card p-6">
+            <h3 class="text-sm font-bold text-pink-600 mb-4">🔧 TOP 10 LINE STOP NON MESIN (MENIT)</h3>
+            <div style="position: relative; height: 250px; width: 100%;">
+              <canvas id="chart-top-line-non-mesin"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- ROW 3: MINOR STOP TOP 10 -->
+        <div class="grid grid-cols-1 gap-6 mb-6">
+          <div class="card p-6">
+            <h3 class="text-sm font-bold text-pink-600 mb-4">⚡ TOP 10 MINOR STOP (KALI)</h3>
+            <div style="position: relative; height: 250px; width: 100%;">
+              <canvas id="chart-top-minor-stop"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- ROW 4: PACKER PERFORMANCE -->
+        <div class="card p-6 mb-6">
+          <h3 class="text-sm font-bold text-pink-600 mb-4">👩 PACKER PERFORMANCE</h3>
+          <div class="table-container">
+            <table class="data-table text-xs">
+              <thead>
+                <tr>
+                  <th>NO</th>
+                  <th>PACKER</th>
+                  <th>AVG OEE ACTUAL</th>
+                  <th>TOTAL OUTPUT</th>
+                  <th>TARGET OUTPUT</th>
+                  <th>% ACHIEVEMENT</th>
+                  <th>RECORD</th>
+                </tr>
+              </thead>
+              <tbody id="table-packer-performance">
+                <tr>
+                  <td colspan="7" class="text-center text-gray-400 py-8">BELUM ADA DATA</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- ROW 5: OEE HISTORY -->
+        <div class="card p-6">
+          <h3 class="text-sm font-bold text-pink-600 mb-4">📋 OEE HISTORY</h3>
+          <div class="table-container">
+            <table class="data-table text-xs">
+              <thead>
+                <tr>
+                  <th>DATE</th>
+                  <th>SHIFT</th>
+                  <th>BATCH</th>
+                  <th>PACKER</th>
+                  <th>PRODUCT</th>
+                  <th>OUTPUT</th>
+                  <th>REJECT</th>
+                  <th>A%</th>
+                  <th>P%</th>
+                  <th>Q%</th>
+                  <th>OEE ACTUAL</th>
+                  <th>OEE 365</th>
+                  <th>WR</th>
+                  <th>NOTES</th>
+                </tr>
+              </thead>
+              <tbody id="table-oee-history">
+                <tr>
+                  <td colspan="14" class="text-center text-gray-400 py-8">BELUM ADA DATA</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Input OEE Page -->
+      <div id="page-input-oee" class="page hidden">
+        <div class="card p-6 mb-6">
+          <h2 class="text-lg font-bold text-pink-600 mb-6 flex items-center gap-2">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+            </svg> INPUT DATA OEE
+          </h2>
+          <form id="form-oee" onsubmit="submitOEE(event)">
+            
+            <!-- SECTION 1: BASIC INFO -->
+            <div class="mb-8 pb-6 border-b-2 border-pink-200">
+              <h3 class="text-sm font-bold text-pink-600 mb-4">📋 INFO DASAR</h3>
+              <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div>
+                  <label class="block text-xs font-semibold text-pink-600 mb-1">TANGGAL *</label>
+                  <input type="date" id="oee-date" class="input-field" required>
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-pink-600 mb-1">SHIFT *</label>
+                  <select id="oee-shift" class="input-field" required onchange="calculateShiftDuration()">
+                    <option value="">PILIH SHIFT</option>
+                    <option value="Shift 1">SHIFT 1 (07.00 - 15.30)</option>
+                    <option value="Shift 2">SHIFT 2 (15.20 - 22.50)</option>
+                    <option value="Shift 3">SHIFT 3 (22.40 - 07.10)</option>
+                    <option value="Longshift Pagi">LONGSHIFT PAGI (07.00 - 19.00)</option>
+                    <option value="Longshift Malam">LONGSHIFT MALAM (19.00 - 07.00)</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-pink-600 mb-1">PRODUK *</label>
+                  <select id="oee-product" class="input-field" required>
+                    <option value="">PILIH PRODUK</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-pink-600 mb-1">BATCH *</label>
+                  <input type="text" id="oee-batch" class="input-field" placeholder="NOMOR BATCH" required>
+                </div>
+              </div>
+            </div>
+
+            <!-- SECTION 2: PACKER SELECTION -->
+            <div class="mb-8 pb-6 border-b-2 border-pink-200">
+              <div class="flex justify-between items-center mb-4">
+                <h3 class="text-sm font-bold text-pink-600">👩 PACKER YANG BEKERJA</h3>
+                <button type="button" class="btn-primary text-xs" onclick="openPackerModal()">+ ADD PACKER</button>
+              </div>
+              <div id="packer-list" class="space-y-2">
+                <p class="text-xs text-gray-400">BELUM ADA PACKER DIPILIH</p>
+              </div>
+            </div>
+
+            <!-- SECTION 3: ODT (OPERATIONAL DOWNTIME) -->
+            <div class="mb-8 pb-6 border-b-2 border-pink-200">
+              <h3 class="text-sm font-bold text-pink-600 mb-4">⏱️ OPERATIONAL DOWNTIME (MENIT)</h3>
+              <div id="odt-list" class="space-y-3">
+                <p class="text-xs text-gray-400">BELUM ADA DATA ODT</p>
+              </div>
+            </div>
+
+            <!-- SECTION 4: LINE STOP MESIN -->
+            <div class="mb-8 pb-6 border-b-2 border-pink-200">
+              <div class="flex justify-between items-center mb-4">
+                <h3 class="text-sm font-bold text-pink-600">⚙️ LINE STOP - MESIN (MENIT)</h3>
+                <button type="button" class="btn-primary text-xs" onclick="openAddCustomModal('line-stop-mesin-custom')">+ CUSTOM</button>
+              </div>
+              <div id="line-stop-mesin-list" class="space-y-3">
+                <p class="text-xs text-gray-400">BELUM ADA DATA LINE STOP MESIN</p>
+              </div>
+            </div>
+
+            <!-- SECTION 5: LINE STOP NON MESIN -->
+            <div class="mb-8 pb-6 border-b-2 border-pink-200">
+              <div class="flex justify-between items-center mb-4">
+                <h3 class="text-sm font-bold text-pink-600">🔧 LINE STOP - NON MESIN (MENIT)</h3>
+                <button type="button" class="btn-primary text-xs" onclick="openAddCustomModal('line-stop-non-mesin-custom')">+ CUSTOM</button>
+              </div>
+              <div id="line-stop-non-mesin-list" class="space-y-3">
+                <p class="text-xs text-gray-400">BELUM ADA DATA LINE STOP NON MESIN</p>
+              </div>
+            </div>
+
+            <!-- SECTION 6: OUTPUT & CALCULATIONS -->
+            <div class="mb-8 pb-6 border-b-2 border-pink-200">
+              <h3 class="text-sm font-bold text-pink-600 mb-4">📊 OUTPUT &amp; KALKULASI</h3>
+              <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                <div>
+                  <label class="block text-xs font-semibold text-pink-600 mb-1">TARGET OUTPUT RECOMMENDATION (DUS)</label>
+                  <input type="number" id="oee-target-output" class="input-field" readonly placeholder="AUTO CALCULATE">
+                  <p class="text-xs text-gray-500 mt-1" id="target-output-formula">-</p>
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-pink-600 mb-1">OUTPUT ACTUAL (DUS) *</label>
+                  <input type="number" id="oee-output-actual" class="input-field" placeholder="0" min="0" required oninput="calculateOEE()">
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-pink-600 mb-1">REJECT (DUS)</label>
+                  <input type="number" id="oee-reject" class="input-field" placeholder="0" min="0" value="0" oninput="calculateOEE()">
+                </div>
+              </div>
+            </div>
+
+            <!-- SECTION 7: HASIL PERHITUNGAN -->
+            <div class="mb-8 pb-6">
+              <h3 class="text-sm font-bold text-pink-600 mb-4">📈 HASIL PERHITUNGAN</h3>
+              <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div class="bg-gradient-to-br from-blue-50 to-blue-100 p-4 rounded-xl">
+                  <p class="text-xs text-gray-600 mb-1">AVAILABILITY ACTUAL (%)</p>
+                  <p class="text-2xl font-bold text-blue-600" id="calc-availability-actual">0%</p>
+                </div>
+                <div class="bg-gradient-to-br from-purple-50 to-purple-100 p-4 rounded-xl">
+                  <p class="text-xs text-gray-600 mb-1">PERFORMANCE (%)</p>
+                  <p class="text-2xl font-bold text-purple-600" id="calc-performance">0%</p>
+                </div>
+                <div class="bg-gradient-to-br from-green-50 to-green-100 p-4 rounded-xl">
+                  <p class="text-xs text-gray-600 mb-1">RATE OF QUALITY (%)</p>
+                  <p class="text-2xl font-bold text-green-600" id="calc-quality">0%</p>
+                </div>
+                <div class="bg-gradient-to-br from-pink-50 to-pink-100 p-4 rounded-xl">
+                  <p class="text-xs text-gray-600 mb-1">AVAILABILITY 365 (%)</p>
+                  <p class="text-2xl font-bold text-pink-600" id="calc-availability-365">0%</p>
+                </div>
+              </div>
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
+                <div class="bg-gradient-to-br from-orange-50 to-orange-100 p-4 rounded-xl">
+                  <p class="text-xs text-gray-600 mb-1">OEE ACTUAL (%)</p>
+                  <p class="text-3xl font-bold text-orange-600" id="calc-oee-actual">0%</p>
+                </div>
+                <div class="bg-gradient-to-br from-red-50 to-red-100 p-4 rounded-xl">
+                  <p class="text-xs text-gray-600 mb-1">OEE 365 (%)</p>
+                  <p class="text-3xl font-bold text-red-600" id="calc-oee-365">0%</p>
+                </div>
+              </div>
+            </div>
+
+            <!-- Submit Button -->
+            <div class="flex gap-4">
+              <button type="submit" class="btn-primary flex-1 py-3 text-lg">💾 SIMPAN DATA OEE</button>
+              <button type="button" class="btn-secondary py-3 px-8" onclick="resetOEEForm()">🔄 RESET</button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <!-- Management Page -->
+      <div id="page-management" class="page hidden">
+        <!-- Management Navigation -->
+        <div class="mb-6 pb-4 border-b-2 border-pink-200">
+          <p class="text-xs text-pink-600 font-semibold mb-3">🗂️ PILIH MANAGEMENT:</p>
+          <div class="flex flex-wrap gap-2">
+            <button class="tab-btn active" data-tab="personil" onclick="switchManagementTab('personil')">👩 PERSONIL</button>
+            <button class="tab-btn" data-tab="produk" onclick="switchManagementTab('produk')">📦 PRODUK</button>
+            <button class="tab-btn" data-tab="downtime" onclick="switchManagementTab('downtime')">⏱️ DOWNTIME</button>
+            <button class="tab-btn" data-tab="line-stop-mesin" onclick="switchManagementTab('line-stop-mesin')">⚙️ LINE STOP (MESIN)</button>
+            <button class="tab-btn" data-tab="line-stop-non-mesin" onclick="switchManagementTab('line-stop-non-mesin')">🔧 LINE STOP (NON MESIN)</button>
+            <button class="tab-btn" data-tab="minor-stop" onclick="switchManagementTab('minor-stop')">⚡ MINOR STOP</button>
+          </div>
+        </div>
+
+        <!-- Personil Tab -->
+        <div id="tab-personil" class="tab-content">
+          <div class="card p-6">
+            <div class="flex justify-between items-center mb-4">
+              <h3 class="text-lg font-bold text-pink-600">👩 DAFTAR PERSONIL</h3>
+              <button class="btn-primary" onclick="openAddModal('personil')">+ ADD PERSONIL</button>
+            </div>
+            <div class="table-container">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>NO</th>
+                    <th>NAMA</th>
+                    <th>AKSI</th>
+                  </tr>
+                </thead>
+                <tbody id="table-personil">
+                  <tr>
+                    <td colspan="3" class="text-center text-gray-400 py-8">BELUM ADA DATA</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- Produk Tab -->
+        <div id="tab-produk" class="tab-content hidden">
+          <div class="card p-6">
+            <div class="flex justify-between items-center mb-4">
+              <h3 class="text-lg font-bold text-pink-600">📦 DAFTAR PRODUK</h3>
+              <button class="btn-primary" onclick="openAddModal('produk')">+ ADD PRODUK</button>
+            </div>
+            <div class="table-container">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>NO</th>
+                    <th>NAMA PRODUK</th>
+                    <th>TARGET (DUS/MENIT)</th>
+                    <th>AKSI</th>
+                  </tr>
+                </thead>
+                <tbody id="table-produk">
+                  <tr>
+                    <td colspan="4" class="text-center text-gray-400 py-8">BELUM ADA DATA</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- Downtime Tab -->
+        <div id="tab-downtime" class="tab-content hidden">
+          <div class="card p-6">
+            <div class="flex justify-between items-center mb-4">
+              <h3 class="text-lg font-bold text-pink-600">⏱️ OPERATIONAL DOWNTIME</h3>
+              <button class="btn-primary" onclick="openAddModal('downtime')">+ ADD DOWNTIME</button>
+            </div>
+            <div class="table-container">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>NO</th>
+                    <th>JENIS DOWNTIME</th>
+                    <th>WAKTU STANDARD (MENIT)</th>
+                    <th>AKSI</th>
+                  </tr>
+                </thead>
+                <tbody id="table-downtime">
+                  <tr>
+                    <td colspan="4" class="text-center text-gray-400 py-8">BELUM ADA DATA</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- Line Stop Mesin Tab -->
+        <div id="tab-line-stop-mesin" class="tab-content hidden">
+          <div class="card p-6">
+            <div class="flex justify-between items-center mb-4">
+              <h3 class="text-lg font-bold text-pink-600">⚙️ LINE STOP - MESIN</h3>
+              <button class="btn-primary" onclick="openAddModal('line-stop-mesin')">+ ADD LINE STOP MESIN</button>
+            </div>
+            <div class="table-container">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>NO</th>
+                    <th>JENIS MESIN STOP</th>
+                    <th>AKSI</th>
+                  </tr>
+                </thead>
+                <tbody id="table-line-stop-mesin">
+                  <tr>
+                    <td colspan="3" class="text-center text-gray-400 py-8">BELUM ADA DATA</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- Line Stop Non Mesin Tab -->
+        <div id="tab-line-stop-non-mesin" class="tab-content hidden">
+          <div class="card p-6">
+            <div class="flex justify-between items-center mb-4">
+              <h3 class="text-lg font-bold text-pink-600">🔧 LINE STOP - NON MESIN</h3>
+              <button class="btn-primary" onclick="openAddModal('line-stop-non-mesin')">+ ADD LINE STOP NON MESIN</button>
+            </div>
+            <div class="table-container">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>NO</th>
+                    <th>JENIS NON MESIN STOP</th>
+                    <th>AKSI</th>
+                  </tr>
+                </thead>
+                <tbody id="table-line-stop-non-mesin">
+                  <tr>
+                    <td colspan="3" class="text-center text-gray-400 py-8">BELUM ADA DATA</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- Minor Stop Tab -->
+        <div id="tab-minor-stop" class="tab-content hidden">
+          <div class="card p-6">
+            <div class="flex justify-between items-center mb-4">
+              <h3 class="text-lg font-bold text-pink-600">⚡ MINOR STOP</h3>
+              <button class="btn-primary" onclick="openAddModal('minor-stop')">+ ADD MINOR STOP</button>
+            </div>
+            <div class="table-container">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>NO</th>
+                    <th>JENIS MINOR STOP</th>
+                    <th>AKSI</th>
+                  </tr>
+                </thead>
+                <tbody id="table-minor-stop">
+                  <tr>
+                    <td colspan="3" class="text-center text-gray-400 py-8">BELUM ADA DATA</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Audit Trail Page -->
+      <div id="page-audit-trail" class="page hidden">
+        <div class="card p-6">
+          <h2 class="text-lg font-bold text-pink-600 mb-6 flex items-center gap-2">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01" />
+            </svg> AUDIT TRAIL - LOG AKTIVITAS
+          </h2>
+          <div class="table-container">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>TIMESTAMP</th>
+                  <th>AKTIVITAS</th>
+                  <th>DETAIL</th>
+                </tr>
+              </thead>
+              <tbody id="table-audit">
+                <tr>
+                  <td colspan="3" class="text-center text-gray-400 py-8">BELUM ADA LOG AKTIVITAS</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Modal Container -->
+  <div id="modal-container"></div>
+  
+  <!-- Toast Container -->
+  <div id="toast-container"></div>
+
+  <script>
+    // ==================== SUPABASE CONFIG ====================
+    const SUPABASE_URL = 'https://ifuhouvzzckewpstavtr.supabase.co';
+    const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlmdWhvdXZ6emNrZXdwc3RhdnRyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzA0MjkwNjUsImV4cCI6MjA4NjAwNTA2NX0.m7xNwgH6XD86FBvUmSUj6mykQQm5MeMtCPBIwRuNS3I';
+    
+    let supabaseClient = null;
+    let isSupabaseConnected = false;
+    
+    async function initSupabase() {
+      try {
+        console.log('🔄 Initializing Supabase connection...');
+        
+        if (!window.supabase) {
+          console.error('❌ Supabase SDK not loaded');
+          isSupabaseConnected = false;
+          return false;
+        }
+        
+        supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+        
+        // Test connection dengan query sederhana
+        const { data, error } = await supabaseClient
+          .from('personil')
+          .select('*')
+          .limit(1);
+        
+        if (error) {
+          console.warn('⚠️ Supabase connection failed:', error.message);
+          isSupabaseConnected = false;
+          return false;
+        }
+        
+        console.log('✅ Supabase berhasil terhubung!');
+        isSupabaseConnected = true;
+        return true;
+      } catch (err) {
+        console.error('❌ Error initializing Supabase:', err);
+        isSupabaseConnected = false;
+        return false;
+      }
+    }
+
+    // ==================== STATE ====================
+    let appState = {
+      currentPage: 'dashboard',
+      modalMode: null,
+      modalType: null,
+      editingId: null,
+      isManagementUnlocked: false,
+      managementSessionTimeout: null
+    };
+
+    let localData = {
+      personil: [],
+      produk: [],
+      downtime: [],
+      line_stop_mesin: [],
+      line_stop_non_mesin: [],
+      minor_stop: [],
+      oee_records: [],
+      audit_trail: []
+    };
+
+    let oeeFormState = {
+      selectedPackers: [],
+      odt: [],
+      lineStopMesin: [],
+      lineStopNonMesin: [],
+      shiftMinutes: 0,
+      results: {}
+    };
+
+    let dashboardCharts = {};
+    let filteredRecords = [];
+
+    // ==================== INIT & CLOCK ====================
+    function updateClock() {
+      const now = new Date();
+      document.getElementById('current-date').textContent = now.toLocaleDateString('id-ID', { 
+        weekday: 'short', year: 'numeric', month: 'short', day: 'numeric' 
+      });
+      document.getElementById('current-time').textContent = now.toLocaleTimeString('id-ID');
+    }
+
+    async function initApp() {
+      updateClock();
+      setInterval(updateClock, 1000);
+      
+      // Initialize Supabase and load data
+      const supabaseConnected = await initSupabase();
+      if (supabaseConnected) {
+        await loadDataFromSource();
+      } else {
+        loadLocalData();
+      }
+      
+      initDashboardFilters();
+      applyDashboardFilter();
+      appNavigate('dashboard');
+    }
+
+    // ==================== DATA SYNC FUNCTIONS ====================
+    async function loadDataFromSource() {
+      try {
+        showLoadingSpinner(true);
+        console.log('🔄 Syncing data from Supabase...');
+
+        // Load all data in parallel
+        const [
+          personilRes, 
+          produkRes, 
+          downtimeRes, 
+          lineMesinRes, 
+          lineNonMesinRes, 
+          minorStopRes, 
+          oeeRes, 
+          auditRes
+        ] = await Promise.all([
+          supabaseClient.from('personil').select('*'),
+          supabaseClient.from('produk').select('*'),
+          supabaseClient.from('downtime').select('*'),
+          supabaseClient.from('line_stop_mesin').select('*'),
+          supabaseClient.from('line_stop_non_mesin').select('*'),
+          supabaseClient.from('minor_stop').select('*'),
+          supabaseClient.from('oee_records').select('*').order('created_at', { ascending: false }),
+          supabaseClient.from('audit_trail').select('*').order('created_at', { ascending: false })
+        ]);
+
+        // Handle responses
+        if (personilRes.error) console.warn('Personil error:', personilRes.error);
+        if (produkRes.error) console.warn('Produk error:', produkRes.error);
+        if (downtimeRes.error) console.warn('Downtime error:', downtimeRes.error);
+        if (lineMesinRes.error) console.warn('Line mesin error:', lineMesinRes.error);
+        if (lineNonMesinRes.error) console.warn('Line non mesin error:', lineNonMesinRes.error);
+        if (minorStopRes.error) console.warn('Minor stop error:', minorStopRes.error);
+        if (oeeRes.error) console.warn('OEE records error:', oeeRes.error);
+        if (auditRes.error) console.warn('Audit trail error:', auditRes.error);
+
+        // Transform and store data
+        localData = {
+          personil: personilRes.data || [],
+          produk: produkRes.data || [],
+          downtime: downtimeRes.data || [],
+          line_stop_mesin: lineMesinRes.data || [],
+          line_stop_non_mesin: lineNonMesinRes.data || [],
+          minor_stop: minorStopRes.data || [],
+          oee_records: (oeeRes.data || []).map(r => ({
+            ...r,
+            odt: typeof r.odt === 'string' ? JSON.parse(r.odt || '[]') : r.odt || [],
+            line_stop_mesin: typeof r.line_stop_mesin === 'string' ? JSON.parse(r.line_stop_mesin || '[]') : r.line_stop_mesin || [],
+            line_stop_non_mesin: typeof r.line_stop_non_mesin === 'string' ? JSON.parse(r.line_stop_non_mesin || '[]') : r.line_stop_non_mesin || []
+          })),
+          audit_trail: auditRes.data || []
+        };
+
+        // Cache to local storage as backup
+        saveLocalData();
+        
+        console.log('✅ Data berhasil disync dari Supabase');
+        refreshAllTables();
+        loadOEEFormData();
+        updateDashboard();
+        
+      } catch (err) {
+        console.error('❌ Error loading from Supabase:', err);
+        loadLocalData();
+      } finally {
+        showLoadingSpinner(false);
+      }
+    }
+
+    async function createDataSupabase(table, data) {
+      if (!isSupabaseConnected || !supabaseClient) {
+        return null;
+      }
+
+      try {
+        const { data: result, error } = await supabaseClient
+          .from(table)
+          .insert([data])
+          .select()
+          .single();
+
+        if (error) {
+          console.error(`❌ Error creating ${table}:`, error);
+          return null;
+        }
+
+        return result;
+      } catch (err) {
+        console.error(`❌ Exception creating ${table}:`, err);
+        return null;
+      }
+    }
+
+    async function updateDataSupabase(table, id, data) {
+      if (!isSupabaseConnected || !supabaseClient) {
+        return null;
+      }
+
+      try {
+        const { data: result, error } = await supabaseClient
+          .from(table)
+          .update(data)
+          .eq('id', id)
+          .select()
+          .single();
+
+        if (error) {
+          console.error(`❌ Error updating ${table}:`, error);
+          return null;
+        }
+
+        return result;
+      } catch (err) {
+        console.error(`❌ Exception updating ${table}:`, err);
+        return null;
+      }
+    }
+
+    async function deleteDataSupabase(table, id) {
+      if (!isSupabaseConnected || !supabaseClient) {
+        return true;
+      }
+
+      try {
+        const { error } = await supabaseClient
+          .from(table)
+          .delete()
+          .eq('id', id);
+
+        if (error) {
+          console.error(`❌ Error deleting from ${table}:`, error);
+          return false;
+        }
+
+        return true;
+      } catch (err) {
+        console.error(`❌ Exception deleting from ${table}:`, err);
+        return false;
+      }
+    }
+
+    // ==================== LOCAL STORAGE ====================
+    function loadLocalData() {
+      const saved = localStorage.getItem('oee_monitoring_data');
+      if (saved) {
+        try {
+          localData = JSON.parse(saved);
+        } catch (e) {
+          console.error('Error loading data:', e);
+          loadSampleData();
+        }
+      } else {
+        loadSampleData();
+      }
+      refreshAllTables();
+      loadOEEFormData();
+      updateDashboard();
+    }
+
+    function loadSampleData() {
+      localData = {
+        personil: [],
+        produk: [],
+        downtime: [],
+        line_stop_mesin: [],
+        line_stop_non_mesin: [],
+        minor_stop: [],
+        oee_records: [],
+        audit_trail: []
+      };
+      saveLocalData();
+    }
+
+    function saveLocalData() {
+      localStorage.setItem('oee_monitoring_data', JSON.stringify(localData));
+    }
+
+    // ==================== UI HELPERS ====================
+    function showLoadingSpinner(show) {
+      let spinner = document.getElementById('loading-spinner');
+      if (!spinner && show) {
+        spinner = document.createElement('div');
+        spinner.id = 'loading-spinner';
+        spinner.style.cssText = `
+          position: fixed;
+          top: 0;
+          left: 0;
+          width: 100%;
+          height: 100%;
+          background: rgba(0,0,0,0.3);
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          z-index: 9999;
+        `;
+        spinner.innerHTML = `
+          <div style="background: white; padding: 30px; border-radius: 15px; text-align: center;">
+            <div style="border: 4px solid #fce7f3; border-top: 4px solid #ec4899; border-radius: 50%; width: 40px; height: 40px; animation: spin 1s linear infinite; margin: 0 auto; margin-bottom: 15px;"></div>
+            <p style="color: #ec4899; font-weight: bold; margin: 0;">LOADING...</p>
+          </div>
+          <style>
+            @keyframes spin {
+              0% { transform: rotate(0deg); }
+              100% { transform: rotate(360deg); }
+            }
+          </style>
+        `;
+        document.body.appendChild(spinner);
+      } else if (spinner && !show) {
+        spinner.remove();
+      }
+    }
+
+    // ==================== NAVIGATION ====================
+    function appNavigate(page) {
+      if (page === 'management' && !appState.isManagementUnlocked) {
+        showManagementLoginModal();
+        return;
+      }
+
+      document.querySelectorAll('.page').forEach(el => el.classList.add('hidden'));
+      const pageEl = document.getElementById(`page-${page}`);
+      if (pageEl) pageEl.classList.remove('hidden');
+
+      document.querySelectorAll('.nav-item').forEach(btn => {
+        btn.classList.remove('active', 'bg-gradient-to-r', 'from-pink-500', 'to-pink-600', 'text-white', 'shadow-lg');
+        btn.classList.add('bg-white', 'border-2', 'border-pink-300', 'text-pink-600');
+      });
+
+      const navButtons = document.querySelectorAll('.nav-item');
+      if (page === 'dashboard') navButtons[0].classList.add('active', 'bg-gradient-to-r', 'from-pink-500', 'to-pink-600', 'text-white', 'shadow-lg');
+      else if (page === 'input-oee') navButtons[1].classList.add('active', 'bg-gradient-to-r', 'from-pink-500', 'to-pink-600', 'text-white', 'shadow-lg');
+      else if (page === 'management') navButtons[2].classList.add('active', 'bg-gradient-to-r', 'from-pink-500', 'to-pink-600', 'text-white', 'shadow-lg');
+      else if (page === 'audit-trail') navButtons[3].classList.add('active', 'bg-gradient-to-r', 'from-pink-500', 'to-pink-600', 'text-white', 'shadow-lg');
+
+      appState.currentPage = page;
+      
+      if (page !== 'management') {
+        resetManagementSession();
+      }
+    }
+
+    function showManagementLoginModal() {
+      const modalHTML = `
+        <div class="modal-overlay" onclick="event.stopPropagation()">
+          <div class="modal-content" style="max-width: 400px;" onclick="event.stopPropagation()">
+            <div class="text-center mb-6">
+              <div class="w-16 h-16 rounded-full bg-gradient-to-br from-pink-400 to-purple-500 flex items-center justify-center mx-auto mb-4">
+                <svg class="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
+                </svg>
+              </div>
+              <h3 class="text-lg font-bold text-pink-600">🔐 MANAGEMENT ACCESS</h3>
+              <p class="text-xs text-gray-500 mt-2">MASUKKAN PASSWORD UNTUK AKSES</p>
+            </div>
+            <div class="space-y-4">
+              <div>
+                <label class="block text-xs font-semibold text-pink-600 mb-2">PASSWORD *</label>
+                <input type="password" id="management-password" class="input-field w-full" placeholder="🔒•••••••" onkeypress="handleManagementLoginKeypress(event)">
+              </div>
+            </div>
+            <div id="login-error-msg" class="text-xs text-red-600 font-semibold mt-3 hidden">❌ PASSWORD SALAH</div>
+            <div class="flex gap-3 mt-6">
+              <button type="button" class="btn-primary flex-1" onclick="verifyManagementPassword()">🔓 BUKA</button>
+              <button type="button" class="btn-secondary" onclick="cancelManagementLogin()">BATAL</button>
+            </div>
+          </div>
+        </div>
+      `;
+      
+      document.getElementById('modal-container').innerHTML = modalHTML;
+      document.getElementById('management-password').focus();
+    }
+
+    function handleManagementLoginKeypress(event) {
+      if (event.key === 'Enter') {
+        verifyManagementPassword();
+      }
+    }
+
+    function verifyManagementPassword() {
+      const password = document.getElementById('management-password').value;
+      const errorMsg = document.getElementById('login-error-msg');
+      
+      if (password === 'admin123') {
+        appState.isManagementUnlocked = true;
+        hideModal();
+        appNavigate('management');
+        startManagementSessionTimer();
+        showToast('✅ MANAGEMENT BERHASIL DIBUKA', 'success');
+      } else {
+        errorMsg.classList.remove('hidden');
+        document.getElementById('management-password').value = '';
+        document.getElementById('management-password').focus();
+        showToast('❌ PASSWORD SALAH', 'error');
+      }
+    }
+
+    function cancelManagementLogin() {
+      hideModal();
+      appState.isManagementUnlocked = false;
+      appNavigate('dashboard');
+    }
+
+    function startManagementSessionTimer() {
+      if (appState.managementSessionTimeout) {
+        clearTimeout(appState.managementSessionTimeout);
+      }
+      
+      appState.managementSessionTimeout = setTimeout(() => {
+        if (appState.currentPage === 'management') {
+          appState.isManagementUnlocked = false;
+          showToast('⏰ SESSION EXPIRED - MANAGEMENT TERKUNCI', 'error');
+          appNavigate('dashboard');
+        }
+      }, 5 * 60 * 1000);
+    }
+
+    function resetManagementSession() {
+      appState.isManagementUnlocked = false;
+      if (appState.managementSessionTimeout) {
+        clearTimeout(appState.managementSessionTimeout);
+      }
+    }
+
+    function switchManagementTab(tab) {
+      document.querySelectorAll('.tab-content').forEach(t => t.classList.add('hidden'));
+      document.getElementById(`tab-${tab}`).classList.remove('hidden');
+      document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+      document.querySelector(`.tab-btn[data-tab="${tab}"]`).classList.add('active');
+    }
+
+    // ==================== MODAL FUNCTIONS ====================
+    function openAddModal(type) {
+      appState.modalMode = 'add';
+      appState.modalType = type;
+      appState.editingId = null;
+      showModal(type, null);
+    }
+
+    function openAddCustomModal(type) {
+      let title, placeholder, field;
+      
+      if (type === 'line-stop-mesin-custom') {
+        title = 'TAMBAH CUSTOM LINE STOP MESIN';
+        placeholder = 'CONTOH: BEARING RUSAK, PULLEY ERROR';
+        field = 'customLineMesin';
+      } else if (type === 'line-stop-non-mesin-custom') {
+        title = 'TAMBAH CUSTOM LINE STOP NON MESIN';
+        placeholder = 'CONTOH: POWER MATI, MASALAH LAIN';
+        field = 'customLineNonMesin';
+      }
+
+      const modalHTML = `
+        <div class="modal-overlay" onclick="closeModal(event)">
+          <div class="modal-content" onclick="event.stopPropagation()">
+            <div class="flex justify-between items-center mb-6">
+              <h3 class="text-lg font-bold text-pink-600">${title}</h3>
+              <button type="button" onclick="hideModal()" class="text-gray-400 hover:text-gray-600">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                </svg>
+              </button>
+            </div>
+            <div class="space-y-4">
+              <div>
+                <label class="block text-xs font-semibold text-pink-600 mb-1">NAMA JENIS *</label>
+                <input type="text" id="${field}" class="input-field" placeholder="${placeholder}" required>
+              </div>
+            </div>
+            <div class="flex gap-3 mt-6">
+              <button type="button" class="btn-primary flex-1" onclick="addCustomLineStop('${type}')">➕ TAMBAH</button>
+              <button type="button" class="btn-secondary" onclick="hideModal()">BATAL</button>
+            </div>
+          </div>
+        </div>
+      `;
+      
+      document.getElementById('modal-container').innerHTML = modalHTML;
+    }
+
+    function addCustomLineStop(type) {
+      let inputId, targetArray;
+      
+      if (type === 'line-stop-mesin-custom') {
+        inputId = 'customLineMesin';
+        targetArray = 'lineStopMesin';
+      } else if (type === 'line-stop-non-mesin-custom') {
+        inputId = 'customLineNonMesin';
+        targetArray = 'lineStopNonMesin';
+      }
+
+      const value = document.getElementById(inputId).value.trim().toUpperCase();
+      if (!value) {
+        showToast('NAMA JENIS WAJIB DIISI', 'error');
+        return;
+      }
+
+      const customItem = {
+        id: 'custom_' + Date.now(),
+        nama: value,
+        isCustom: true,
+        durasi: 0,
+        action: '',
+        wr: ''
+      };
+
+      if (targetArray === 'lineStopMesin') {
+        oeeFormState.lineStopMesin.push(customItem);
+      } else if (targetArray === 'lineStopNonMesin') {
+        const customNonMesin = { ...customItem, checked: true };
+        oeeFormState.lineStopNonMesin.push(customNonMesin);
+      }
+
+      hideModal();
+      
+      if (targetArray === 'lineStopMesin') {
+        renderLineStopMesinList();
+      } else {
+        renderLineStopNonMesinList();
+      }
+      
+      calculateOEE();
+      showToast('CUSTOM ITEM BERHASIL DITAMBAHKAN', 'success');
+    }
+
+    function openEditModal(type, idStr) {
+      appState.modalMode = 'edit';
+      appState.modalType = type;
+      appState.editingId = idStr;
+      
+      let data = null;
+      if (type === 'personil') data = localData.personil.find(p => p.id === idStr);
+      else if (type === 'produk') data = localData.produk.find(p => p.id === idStr);
+      else if (type === 'downtime') data = localData.downtime.find(p => p.id === idStr);
+      else if (type === 'line-stop-mesin') data = localData.line_stop_mesin.find(p => p.id === idStr);
+      else if (type === 'line-stop-non-mesin') data = localData.line_stop_non_mesin.find(p => p.id === idStr);
+      else if (type === 'minor-stop') data = localData.minor_stop.find(p => p.id === idStr);
+      
+      showModal(type, data);
+    }
+
+    function showModal(type, editData) {
+      let title, content;
+      
+      if (type === 'personil') {
+        title = editData ? 'EDIT PERSONIL' : 'ADD PERSONIL';
+        content = `
+          <div class="space-y-4">
+            <div>
+              <label class="block text-xs font-semibold text-pink-600 mb-1">NAMA *</label>
+              <input type="text" id="modal-nama" class="input-field" value="${editData?.nama || ''}" required>
+            </div>
+          </div>
+        `;
+      } else if (type === 'produk') {
+        title = editData ? 'EDIT PRODUK' : 'ADD PRODUK';
+        content = `
+          <div class="space-y-4">
+            <div>
+              <label class="block text-xs font-semibold text-pink-600 mb-1">NAMA PRODUK *</label>
+              <input type="text" id="modal-nama-produk" class="input-field" value="${editData?.nama || ''}" required>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-pink-600 mb-1">TARGET (DUS/MENIT) *</label>
+              <input type="number" id="modal-target" class="input-field" placeholder="0" step="0.1" value="${editData?.target || ''}" required>
+            </div>
+          </div>
+        `;
+      } else if (type === 'downtime') {
+        title = editData ? 'EDIT DOWNTIME' : 'ADD OPERATIONAL DOWNTIME';
+        content = `
+          <div class="space-y-4">
+            <div>
+              <label class="block text-xs font-semibold text-pink-600 mb-1">JENIS DOWNTIME *</label>
+              <input type="text" id="modal-downtime-nama" class="input-field" placeholder="CONTOH: SETUP, CHANGEOVER" value="${editData?.nama || ''}" required>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-pink-600 mb-1">WAKTU STANDARD (MENIT) *</label>
+              <input type="number" id="modal-waktu-standard" class="input-field" placeholder="0" step="0.1" value="${editData?.waktu_standard || ''}" required>
+            </div>
+          </div>
+        `;
+      } else if (type === 'line-stop-mesin') {
+        title = editData ? 'EDIT LINE STOP MESIN' : 'ADD LINE STOP MESIN';
+        content = `
+          <div class="space-y-4">
+            <div>
+              <label class="block text-xs font-semibold text-pink-600 mb-1">JENIS MESIN STOP *</label>
+              <input type="text" id="modal-mesin-stop-nama" class="input-field" placeholder="CONTOH: BELT ERROR, MOTOR RUSAK" value="${editData?.nama || ''}" required>
+            </div>
+          </div>
+        `;
+      } else if (type === 'line-stop-non-mesin') {
+        title = editData ? 'EDIT LINE STOP NON MESIN' : 'ADD LINE STOP NON MESIN';
+        content = `
+          <div class="space-y-4">
+            <div>
+              <label class="block text-xs font-semibold text-pink-600 mb-1">JENIS NON MESIN STOP *</label>
+              <input type="text" id="modal-non-mesin-stop-nama" class="input-field" placeholder="CONTOH: TIDAK ADA MATERIAL, BAHAN BAKU HABIS" value="${editData?.nama || ''}" required>
+            </div>
+          </div>
+        `;
+      } else if (type === 'minor-stop') {
+        title = editData ? 'EDIT MINOR STOP' : 'ADD MINOR STOP';
+        content = `
+          <div class="space-y-4">
+            <div>
+              <label class="block text-xs font-semibold text-pink-600 mb-1">JENIS MINOR STOP *</label>
+              <input type="text" id="modal-minor-stop-nama" class="input-field" placeholder="CONTOH: SUSUN KEMBALI, CLEANING" value="${editData?.nama || ''}" required>
+            </div>
+          </div>
+        `;
+      }
+
+      const modalHTML = `
+        <div class="modal-overlay" onclick="closeModal(event)">
+          <div class="modal-content" onclick="event.stopPropagation()">
+            <div class="flex justify-between items-center mb-6">
+              <h3 class="text-lg font-bold text-pink-600">${title}</h3>
+              <button type="button" onclick="hideModal()" class="text-gray-400 hover:text-gray-600">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                </svg>
+              </button>
+            </div>
+            ${content}
+            <div class="flex gap-3 mt-6">
+              <button type="button" class="btn-primary flex-1" onclick="saveModalData()">💾 SIMPAN</button>
+              <button type="button" class="btn-secondary" onclick="hideModal()">BATAL</button>
+            </div>
+          </div>
+        </div>
+      `;
+      
+      document.getElementById('modal-container').innerHTML = modalHTML;
+    }
+
+    function hideModal() {
+      document.getElementById('modal-container').innerHTML = '';
+      appState.modalMode = null;
+      appState.modalType = null;
+      appState.editingId = null;
+    }
+
+    function closeModal(event) {
+      if (event.target.classList.contains('modal-overlay')) {
+        hideModal();
+      }
+    }
+
+    async function saveModalData() {
+      const type = appState.modalType;
+      const mode = appState.modalMode;
+      const editId = appState.editingId;
+
+      let data = null;
+      let supTable = null;
+
+      if (type === 'personil') {
+        const nama = document.getElementById('modal-nama').value.trim();
+        if (!nama) {
+          showToast('NAMA WAJIB DIISI', 'error');
+          return;
+        }
+        data = {
+          id: editId || crypto.randomUUID?.() || Date.now().toString(),
+          nama: nama.toUpperCase(),
+          created_at: new Date().toISOString(),
+          updated_at: new Date().toISOString()
+        };
+        supTable = 'personil';
+      } else if (type === 'produk') {
+        const nama = document.getElementById('modal-nama-produk').value.trim();
+        const target = parseFloat(document.getElementById('modal-target').value) || 0;
+        if (!nama) {
+          showToast('NAMA PRODUK WAJIB DIISI', 'error');
+          return;
+        }
+        data = {
+          id: editId || crypto.randomUUID?.() || Date.now().toString(),
+          nama: nama.toUpperCase(),
+          target: target,
+          created_at: new Date().toISOString(),
+          updated_at: new Date().toISOString()
+        };
+        supTable = 'produk';
+      } else if (type === 'downtime') {
+        const nama = document.getElementById('modal-downtime-nama').value.trim();
+        const waktu = parseFloat(document.getElementById('modal-waktu-standard').value) || 0;
+        if (!nama) {
+          showToast('JENIS DOWNTIME WAJIB DIISI', 'error');
+          return;
+        }
+        data = {
+          id: editId || crypto.randomUUID?.() || Date.now().toString(),
+          nama: nama.toUpperCase(),
+          waktu_standard: waktu,
+          created_at: new Date().toISOString(),
+          updated_at: new Date().toISOString()
+        };
+        supTable = 'downtime';
+      } else if (type === 'line-stop-mesin') {
+        const nama = document.getElementById('modal-mesin-stop-nama').value.trim();
+        if (!nama) {
+          showToast('JENIS MESIN STOP WAJIB DIISI', 'error');
+          return;
+        }
+        data = {
+          id: editId || crypto.randomUUID?.() || Date.now().toString(),
+          nama: nama.toUpperCase(),
+          created_at: new Date().toISOString(),
+          updated_at: new Date().toISOString()
+        };
+        supTable = 'line_stop_mesin';
+      } else if (type === 'line-stop-non-mesin') {
+        const nama = document.getElementById('modal-non-mesin-stop-nama').value.trim();
+        if (!nama) {
+          showToast('JENIS NON MESIN STOP WAJIB DIISI', 'error');
+          return;
+        }
+        data = {
+          id: editId || crypto.randomUUID?.() || Date.now().toString(),
+          nama: nama.toUpperCase(),
+          created_at: new Date().toISOString(),
+          updated_at: new Date().toISOString()
+        };
+        supTable = 'line_stop_non_mesin';
+      } else if (type === 'minor-stop') {
+        const nama = document.getElementById('modal-minor-stop-nama').value.trim();
+        if (!nama) {
+          showToast('JENIS MINOR STOP WAJIB DIISI', 'error');
+          return;
+        }
+        data = {
+          id: editId || crypto.randomUUID?.() || Date.now().toString(),
+          nama: nama.toUpperCase(),
+          created_at: new Date().toISOString(),
+          updated_at: new Date().toISOString()
+        };
+        supTable = 'minor_stop';
+      }
+
+      // Save to Supabase if connected
+      let savedData = data;
+      if (isSupabaseConnected && supTable && data) {
+        if (mode === 'edit') {
+          savedData = await updateDataSupabase(supTable, editId, data);
+        } else {
+          savedData = await createDataSupabase(supTable, data);
+        }
+      }
+
+      // Update local data
+      if (savedData) {
+        if (mode === 'edit') {
+          const idx = localData[supTable].findIndex(p => p.id === editId);
+          if (idx >= 0) localData[supTable][idx] = savedData;
+        } else {
+          localData[supTable].push(savedData);
+        }
+      } else {
+        // Fallback to original data if Supabase failed
+        if (mode === 'edit') {
+          const idx = localData[supTable].findIndex(p => p.id === editId);
+          if (idx >= 0) localData[supTable][idx] = data;
+        } else {
+          localData[supTable].push(data);
+        }
+      }
+
+      // Always save to local storage as backup
+      saveLocalData();
+      hideModal();
+      refreshAllTables();
+      loadOEEFormData();
+      showToast('DATA BERHASIL DISIMPAN', 'success');
+      addAuditLog('SIMPAN DATA', `${type.replace(/_/g, ' ').toUpperCase()}: ${data.nama}`);
+    }
+
+    // ==================== DELETE FUNCTIONS ====================
+    async function deleteData(type, idStr) {
+      let item = null;
+      let supTable = null;
+
+      if (type === 'personil') {
+        item = localData.personil.find(p => p.id === idStr);
+        supTable = 'personil';
+      } else if (type === 'produk') {
+        item = localData.produk.find(p => p.id === idStr);
+        supTable = 'produk';
+      } else if (type === 'downtime') {
+        item = localData.downtime.find(p => p.id === idStr);
+        supTable = 'downtime';
+      } else if (type === 'line-stop-mesin') {
+        item = localData.line_stop_mesin.find(p => p.id === idStr);
+        supTable = 'line_stop_mesin';
+      } else if (type === 'line-stop-non-mesin') {
+        item = localData.line_stop_non_mesin.find(p => p.id === idStr);
+        supTable = 'line_stop_non_mesin';
+      } else if (type === 'minor-stop') {
+        item = localData.minor_stop.find(p => p.id === idStr);
+        supTable = 'minor_stop';
+      }
+
+      // Delete from Supabase if connected
+      if (isSupabaseConnected && supTable) {
+        const success = await deleteDataSupabase(supTable, idStr);
+        if (!success) {
+          showToast('Gagal menghapus dari server', 'error');
+          return;
+        }
+      }
+
+      // Delete from local data
+      if (type === 'personil') localData.personil = localData.personil.filter(p => p.id !== idStr);
+      else if (type === 'produk') localData.produk = localData.produk.filter(p => p.id !== idStr);
+      else if (type === 'downtime') localData.downtime = localData.downtime.filter(p => p.id !== idStr);
+      else if (type === 'line-stop-mesin') localData.line_stop_mesin = localData.line_stop_mesin.filter(p => p.id !== idStr);
+      else if (type === 'line-stop-non-mesin') localData.line_stop_non_mesin = localData.line_stop_non_mesin.filter(p => p.id !== idStr);
+      else if (type === 'minor-stop') localData.minor_stop = localData.minor_stop.filter(p => p.id !== idStr);
+
+      saveLocalData();
+      refreshAllTables();
+      loadOEEFormData();
+      showToast('DATA BERHASIL DIHAPUS', 'success');
+      addAuditLog('HAPUS DATA', `${type.replace(/_/g, ' ').toUpperCase()}: ${item?.nama}`);
+    }
+
+    // ==================== RENDERING ====================
+    function refreshAllTables() {
+      renderPersonilTable();
+      renderProdukTable();
+      renderDowntimeTable();
+      renderLineStopMesinTable();
+      renderLineStopNonMesinTable();
+      renderMinorStopTable();
+      renderAuditTable();
+      
+      loadOEEFormData();
+      renderODTList();
+      renderLineStopMesinList();
+      renderLineStopNonMesinList();
+    }
+
+    function renderPersonilTable() {
+      const tbody = document.getElementById('table-personil');
+      if (localData.personil.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="3" class="text-center text-gray-400 py-8">BELUM ADA DATA</td></tr>';
+        return;
+      }
+      tbody.innerHTML = localData.personil.map((item, idx) => `
+        <tr>
+          <td>${idx + 1}</td>
+          <td>${item.nama}</td>
+          <td>
+            <button class="btn-edit text-xs mr-2" onclick="openEditModal('personil', '${item.id}')">EDIT</button>
+            <button class="btn-danger text-xs" onclick="deleteData('personil', '${item.id}')">HAPUS</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function renderProdukTable() {
+      const tbody = document.getElementById('table-produk');
+      if (localData.produk.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="4" class="text-center text-gray-400 py-8">BELUM ADA DATA</td></tr>';
+        return;
+      }
+      tbody.innerHTML = localData.produk.map((item, idx) => `
+        <tr>
+          <td>${idx + 1}</td>
+          <td>${item.nama}</td>
+          <td>${item.target} DUS/MENIT</td>
+          <td>
+            <button class="btn-edit text-xs mr-2" onclick="openEditModal('produk', '${item.id}')">EDIT</button>
+            <button class="btn-danger text-xs" onclick="deleteData('produk', '${item.id}')">HAPUS</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function renderDowntimeTable() {
+      const tbody = document.getElementById('table-downtime');
+      if (localData.downtime.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="4" class="text-center text-gray-400 py-8">BELUM ADA DATA</td></tr>';
+        return;
+      }
+      tbody.innerHTML = localData.downtime.map((item, idx) => `
+        <tr>
+          <td>${idx + 1}</td>
+          <td>${item.nama}</td>
+          <td>${item.waktu_standard} MENIT</td>
+          <td>
+            <button class="btn-edit text-xs mr-2" onclick="openEditModal('downtime', '${item.id}')">EDIT</button>
+            <button class="btn-danger text-xs" onclick="deleteData('downtime', '${item.id}')">HAPUS</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function renderLineStopMesinTable() {
+      const tbody = document.getElementById('table-line-stop-mesin');
+      if (localData.line_stop_mesin.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="3" class="text-center text-gray-400 py-8">BELUM ADA DATA</td></tr>';
+        return;
+      }
+      tbody.innerHTML = localData.line_stop_mesin.map((item, idx) => `
+        <tr>
+          <td>${idx + 1}</td>
+          <td>${item.nama}</td>
+          <td>
+            <button class="btn-edit text-xs mr-2" onclick="openEditModal('line-stop-mesin', '${item.id}')">EDIT</button>
+            <button class="btn-danger text-xs" onclick="deleteData('line-stop-mesin', '${item.id}')">HAPUS</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function renderLineStopNonMesinTable() {
+      const tbody = document.getElementById('table-line-stop-non-mesin');
+      if (localData.line_stop_non_mesin.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="3" class="text-center text-gray-400 py-8">BELUM ADA DATA</td></tr>';
+        return;
+      }
+      tbody.innerHTML = localData.line_stop_non_mesin.map((item, idx) => `
+        <tr>
+          <td>${idx + 1}</td>
+          <td>${item.nama}</td>
+          <td>
+            <button class="btn-edit text-xs mr-2" onclick="openEditModal('line-stop-non-mesin', '${item.id}')">EDIT</button>
+            <button class="btn-danger text-xs" onclick="deleteData('line-stop-non-mesin', '${item.id}')">HAPUS</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function renderMinorStopTable() {
+      const tbody = document.getElementById('table-minor-stop');
+      if (localData.minor_stop.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="3" class="text-center text-gray-400 py-8">BELUM ADA DATA</td></tr>';
+        return;
+      }
+      tbody.innerHTML = localData.minor_stop.map((item, idx) => `
+        <tr>
+          <td>${idx + 1}</td>
+          <td>${item.nama}</td>
+          <td>
+            <button class="btn-edit text-xs mr-2" onclick="openEditModal('minor-stop', '${item.id}')">EDIT</button>
+            <button class="btn-danger text-xs" onclick="deleteData('minor-stop', '${item.id}')">HAPUS</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function renderAuditTable() {
+      const tbody = document.getElementById('table-audit');
+      if (localData.audit_trail.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="3" class="text-center text-gray-400 py-8">BELUM ADA LOG</td></tr>';
+        return;
+      }
+      tbody.innerHTML = localData.audit_trail.map(item => `
+        <tr>
+          <td class="text-xs">${new Date(item.timestamp).toLocaleString('id-ID')}</td>
+          <td><span class="px-2 py-1 rounded-full text-xs bg-pink-100 text-pink-600">${item.activity}</span></td>
+          <td>${item.detail}</td>
+        </tr>
+      `).join('');
+    }
+
+    // ==================== OEE FORM FUNCTIONS ====================
+    function getShiftDuration(shift) {
+      const durations = {
+        'Shift 1': 8 * 60 + 30, // 510 menit
+        'Shift 2': 7 * 60 + 30, // 450 menit
+        'Shift 3': 8 * 60 + 30, // 510 menit
+        'Longshift Pagi': 12 * 60, // 720 menit
+        'Longshift Malam': 12 * 60  // 720 menit
+      };
+      return durations[shift] || 0;
+    }
+
+    function calculateShiftDuration() {
+      const shift = document.getElementById('oee-shift').value;
+      oeeFormState.shiftMinutes = getShiftDuration(shift);
+      renderODTList();
+      renderLineStopMesinList();
+      renderLineStopNonMesinList();
+      calculateOEE();
+    }
+
+    // ==================== PACKER MODAL ====================
+    function openPackerModal() {
+      if (localData.personil.length === 0) {
+        showToast('BELUM ADA DATA PERSONIL DI MANAGEMENT', 'error');
+        return;
+      }
+
+      const packerOptions = localData.personil.map(p => {
+        const isSelected = oeeFormState.selectedPackers.some(sp => sp.id === p.id);
+        return `
+          <div class="flex items-center gap-2 p-3 hover:bg-pink-50 rounded-lg cursor-pointer border-2 ${isSelected ? 'border-pink-400 bg-pink-50' : 'border-gray-200'}">
+            <input type="checkbox" id="packer-${p.id}" ${isSelected ? 'checked' : ''} onchange="togglePacker('${p.id}', '${p.nama}', this.checked)">
+            <label for="packer-${p.id}" class="cursor-pointer flex-1 text-sm font-semibold">${p.nama}</label>
+          </div>
+        `;
+      }).join('');
+
+      const modalHTML = `
+        <div class="modal-overlay" onclick="closeModal(event)">
+          <div class="modal-content" onclick="event.stopPropagation()">
+            <div class="flex justify-between items-center mb-6">
+              <h3 class="text-lg font-bold text-pink-600">PILIH PACKER</h3>
+              <button type="button" onclick="hideModal()" class="text-gray-400 hover:text-gray-600">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                </svg>
+              </button>
+            </div>
+            <div class="space-y-3">
+              ${packerOptions}
+            </div>
+            <div class="flex gap-3 mt-6">
+              <button type="button" class="btn-primary flex-1" onclick="closePackerModal()">✓ SELESAI</button>
+            </div>
+          </div>
+        </div>
+      `;
+      
+      document.getElementById('modal-container').innerHTML = modalHTML;
+    }
+
+    function togglePacker(id, nama, isChecked) {
+      const idx = oeeFormState.selectedPackers.findIndex(p => p.id === id);
+      if (isChecked && idx < 0) {
+        oeeFormState.selectedPackers.push({ id, nama });
+      } else if (!isChecked && idx >= 0) {
+        oeeFormState.selectedPackers.splice(idx, 1);
+      }
+    }
+
+    function closePackerModal() {
+      hideModal();
+      renderPackerList();
+      calculateTargetOutput();
+      calculateOEE();
+    }
+
+    function renderPackerList() {
+      const listDiv = document.getElementById('packer-list');
+      if (oeeFormState.selectedPackers.length === 0) {
+        listDiv.innerHTML = '<p class="text-xs text-gray-400">BELUM ADA PACKER DIPILIH</p>';
+        return;
+      }
+      listDiv.innerHTML = oeeFormState.selectedPackers.map(p => `
+        <div class="flex justify-between items-center p-3 bg-pink-50 rounded-lg">
+          <span class="text-sm font-semibold text-pink-600">${p.nama}</span>
+          <button type="button" class="btn-danger text-xs" onclick="removePacker('${p.id}'); renderPackerList();">HAPUS</button>
+        </div>
+      `).join('');
+      calculateTargetOutput();
+      calculateOEE();
+    }
+
+    function removePacker(id) {
+      oeeFormState.selectedPackers = oeeFormState.selectedPackers.filter(p => p.id !== id);
+    }
+
+    // ==================== ODT RENDERING ====================
+    function renderODTList() {
+      const listDiv = document.getElementById('odt-list');
+      if (localData.downtime.length === 0) {
+        listDiv.innerHTML = '<p class="text-xs text-gray-400">BELUM ADA DATA ODT DI MANAGEMENT</p>';
+        return;
+      }
+
+      if (!oeeFormState.odt || oeeFormState.odt.length === 0) {
+        oeeFormState.odt = localData.downtime.map(d => ({ 
+          id: d.id, 
+          nama: d.nama, 
+          waktu_standard: d.waktu_standard, 
+          durasi: 0 
+        }));
+      }
+
+      let html = '';
+      oeeFormState.odt.forEach(odt => {
+        html += `
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3 p-3 bg-blue-50 rounded-lg items-center">
+            <div>
+              <p class="text-xs text-gray-600 font-semibold">${odt.nama}</p>
+              <p class="text-xs text-gray-500">STANDARD: ${odt.waktu_standard} MENIT</p>
+            </div>
+            <input type="number" class="input-field text-xs" placeholder="DURASI ACTUAL (MENIT)" min="0" value="${odt.durasi}" oninput="updateODT('${odt.id}', this.value)">
+          </div>
+        `;
+      });
+
+      let hasOverflow = false;
+      const overflowInfo = oeeFormState.odt.map(odt => {
+        if (odt.durasi > odt.waktu_standard) {
+          hasOverflow = true;
+          return `<p class="text-xs text-orange-600 font-semibold">⚠️ ${odt.nama}: +${(odt.durasi - odt.waktu_standard).toFixed(1)}' → LINE STOP NON MESIN</p>`;
+        }
+        return '';
+      }).filter(s => s).join('');
+
+      if (hasOverflow) {
+        html += `
+          <div class="p-3 bg-orange-50 border-l-4 border-orange-400 rounded-lg">
+            <p class="text-xs font-semibold text-orange-600 mb-2">📌 KELEBIHAN DURASI (OTOMATIS JADI LINE STOP NON MESIN):</p>
+            ${overflowInfo}
+          </div>
+        `;
+      }
+
+      listDiv.innerHTML = html || '<p class="text-xs text-gray-400">BELUM ADA DATA ODT</p>';
+    }
+
+    function updateODT(id, durasi) {
+      const odt = oeeFormState.odt.find(o => o.id === id);
+      if (odt) {
+        odt.durasi = parseFloat(durasi) || 0;
+      }
+      calculateTargetOutput();
+      calculateOEE();
+    }
+
+    // ==================== LINE STOP MESIN ====================
+    function renderLineStopMesinList() {
+      const listDiv = document.getElementById('line-stop-mesin-list');
+      if (localData.line_stop_mesin.length === 0 && oeeFormState.lineStopMesin.length === 0) {
+        listDiv.innerHTML = '<p class="text-xs text-gray-400">BELUM ADA DATA LINE STOP MESIN DI MANAGEMENT</p>';
+        return;
+      }
+
+      if (!oeeFormState.lineStopMesin || oeeFormState.lineStopMesin.length === 0) {
+        oeeFormState.lineStopMesin = localData.line_stop_mesin.map(m => ({ 
+          id: m.id, 
+          nama: m.nama, 
+          durasi: 0, 
+          action: '', 
+          wr: '', 
+          isCustom: false 
+        }));
+      }
+
+      listDiv.innerHTML = oeeFormState.lineStopMesin.map(lsm => {
+        const durasi = parseFloat(lsm.durasi) || 0;
+        const wrRequired = durasi >= 180;
+        return `
+          <div class="grid grid-cols-1 md:grid-cols-5 gap-2 p-3 bg-purple-50 rounded-lg items-center">
+            <div>
+              <p class="text-xs text-gray-600 font-semibold">${lsm.nama}</p>
+              ${lsm.isCustom ? '<span class="text-xs text-purple-500 font-semibold">🔧 CUSTOM</span>' : ''}
+            </div>
+            <input type="number" class="input-field text-xs" placeholder="DURASI (MENIT)" min="0" value="${lsm.durasi}" oninput="updateLineStopMesin('${lsm.id}', 'durasi', this.value)">
+            <input type="text" class="input-field text-xs" placeholder="ACTION" value="${lsm.action}" oninput="updateLineStopMesin('${lsm.id}', 'action', this.value)">
+            <input type="text" class="input-field text-xs ${wrRequired ? 'border-red-400 bg-red-50' : ''}" placeholder="NO WR ${wrRequired ? '*' : ''}" value="${lsm.wr}" oninput="updateLineStopMesin('${lsm.id}', 'wr', this.value)" ${wrRequired ? 'required' : ''}>
+            ${lsm.isCustom ? `<button type="button" class="btn-danger text-xs" onclick="removeCustomLineStop('lineStopMesin', '${lsm.id}')">HAPUS</button>` : ''}
+          </div>
+        `;
+      }).join('');
+    }
+
+    function updateLineStopMesin(id, field, value) {
+      const lsm = oeeFormState.lineStopMesin.find(l => l.id === id);
+      if (lsm) lsm[field] = value;
+      calculateTargetOutput();
+      calculateOEE();
+    }
+
+    function removeCustomLineStop(arrayName, id) {
+      if (arrayName === 'lineStopMesin') {
+        oeeFormState.lineStopMesin = oeeFormState.lineStopMesin.filter(l => l.id !== id);
+        renderLineStopMesinList();
+      } else if (arrayName === 'lineStopNonMesin') {
+        oeeFormState.lineStopNonMesin = oeeFormState.lineStopNonMesin.filter(l => l.id !== id);
+        renderLineStopNonMesinList();
+      }
+      calculateOEE();
+    }
+
+    // ==================== LINE STOP NON MESIN ====================
+    function renderLineStopNonMesinList() {
+      const listDiv = document.getElementById('line-stop-non-mesin-list');
+      if (localData.line_stop_non_mesin.length === 0 && oeeFormState.lineStopNonMesin.length === 0) {
+        listDiv.innerHTML = '<p class="text-xs text-gray-400">BELUM ADA DATA LINE STOP NON MESIN DI MANAGEMENT</p>';
+        return;
+      }
+
+      if (!oeeFormState.lineStopNonMesin || oeeFormState.lineStopNonMesin.length === 0) {
+        oeeFormState.lineStopNonMesin = localData.line_stop_non_mesin.map(m => ({ 
+          id: m.id, 
+          nama: m.nama, 
+          durasi: 0, 
+          action: '', 
+          checked: false, 
+          isCustom: false 
+        }));
+      }
+
+      listDiv.innerHTML = oeeFormState.lineStopNonMesin.map(lsnm => `
+        <div class="grid grid-cols-1 md:grid-cols-5 gap-2 p-3 bg-green-50 rounded-lg items-center">
+          <div class="flex items-center gap-2">
+            <input type="checkbox" id="lsnm-${lsnm.id}" ${lsnm.checked ? 'checked' : ''} oninput="updateLineStopNonMesin('${lsnm.id}', 'checked', this.checked); renderLineStopNonMesinList();">
+            <label for="lsnm-${lsnm.id}" class="text-xs font-semibold text-gray-600 cursor-pointer">
+              ${lsnm.nama}
+              ${lsnm.isCustom ? '<span class="text-xs text-green-500 font-semibold">🔧 CUSTOM</span>' : ''}
+            </label>
+          </div>
+          <input type="number" class="input-field text-xs" placeholder="DURASI (MENIT)" min="0" value="${lsnm.durasi}" ${!lsnm.checked ? 'disabled' : ''} oninput="updateLineStopNonMesin('${lsnm.id}', 'durasi', this.value)">
+          <input type="text" class="input-field text-xs" placeholder="ACTION" value="${lsnm.action}" ${!lsnm.checked ? 'disabled' : ''} oninput="updateLineStopNonMesin('${lsnm.id}', 'action', this.value)">
+          ${lsnm.isCustom ? `<button type="button" class="btn-danger text-xs" onclick="removeCustomLineStop('lineStopNonMesin', '${lsnm.id}'); renderLineStopNonMesinList();">HAPUS</button>` : '<div></div>'}
+        </div>
+      `).join('');
+    }
+
+    function updateLineStopNonMesin(id, field, value) {
+      const lsnm = oeeFormState.lineStopNonMesin.find(l => l.id === id);
+      if (lsnm) {
+        if (field === 'checked') {
+          lsnm.checked = value;
+          if (!value) {
+            lsnm.durasi = 0;
+            lsnm.action = '';
+          }
+        } else {
+          lsnm[field] = value;
+        }
+      }
+      calculateTargetOutput();
+      calculateOEE();
+    }
+
+    // ==================== TARGET OUTPUT CALCULATION ====================
+    function calculateTargetOutput() {
+      const productId = document.getElementById('oee-product').value;
+      const product = localData.produk.find(p => p.id === productId);
+      const packerCount = oeeFormState.selectedPackers.length;
+      
+      if (!product || packerCount === 0 || oeeFormState.shiftMinutes === 0) {
+        document.getElementById('oee-target-output').value = 0;
+        document.getElementById('target-output-formula').textContent = '-';
+        return;
+      }
+
+      const totalODT = oeeFormState.odt.reduce((sum, o) => sum + (parseFloat(o.durasi) || 0), 0);
+      const totalLineStopMesin = oeeFormState.lineStopMesin.reduce((sum, l) => sum + (parseFloat(l.durasi) || 0), 0);
+      const totalLineStopNonMesin = oeeFormState.lineStopNonMesin.filter(l => l.checked).reduce((sum, l) => sum + (parseFloat(l.durasi) || 0), 0);
+
+      const effectiveTime = oeeFormState.shiftMinutes - totalODT - totalLineStopMesin - totalLineStopNonMesin;
+      const targetOutput = Math.max(0, effectiveTime) * (parseFloat(product.target) || 0) * packerCount;
+      
+      document.getElementById('oee-target-output').value = Math.round(targetOutput);
+      
+      const formulaText = `(${oeeFormState.shiftMinutes.toFixed(0)}' - ${totalODT.toFixed(1)}' - ${totalLineStopMesin.toFixed(1)}' - ${totalLineStopNonMesin.toFixed(1)}') × ${product.target} × ${packerCount} = ${Math.round(targetOutput)} DUS`;
+      document.getElementById('target-output-formula').textContent = formulaText;
+    }
+
+    // ==================== OEE CALCULATION ====================
+    function calculateOEE() {
+      const outputActual = parseFloat(document.getElementById('oee-output-actual').value) || 0;
+      const reject = parseFloat(document.getElementById('oee-reject').value) || 0;
+      
+      if (oeeFormState.shiftMinutes === 0) {
+        return;
+      }
+
+      const totalODT = oeeFormState.odt.reduce((sum, o) => sum + (parseFloat(o.durasi) || 0), 0);
+      const totalLineStopMesin = oeeFormState.lineStopMesin.reduce((sum, l) => sum + (parseFloat(l.durasi) || 0), 0);
+      const totalLineStopNonMesin = oeeFormState.lineStopNonMesin.filter(l => l.checked).reduce((sum, l) => sum + (parseFloat(l.durasi) || 0), 0);
+
+      const jamKerja = oeeFormState.shiftMinutes;
+      const downtime = totalODT + totalLineStopMesin + totalLineStopNonMesin;
+      
+      const availabilityActual = ((jamKerja - downtime) / jamKerja) * 100 || 0;
+      const targetOutput = parseFloat(document.getElementById('oee-target-output').value) || 1;
+      const performance = (outputActual / targetOutput) * 100 || 0;
+      const qualityRate = outputActual > 0 ? ((outputActual - reject) / outputActual) * 100 : 0;
+      const availability365 = ((jamKerja - downtime) / jamKerja) * 100 || 0;
+      const oeeActual = (availabilityActual / 100) * (performance / 100) * (qualityRate / 100) * 100;
+      const oee365 = (availability365 / 100) * (performance / 100) * (qualityRate / 100) * 100;
+
+      document.getElementById('calc-availability-actual').textContent = `${availabilityActual.toFixed(1)}%`;
+      document.getElementById('calc-performance').textContent = `${performance.toFixed(1)}%`;
+      document.getElementById('calc-quality').textContent = `${qualityRate.toFixed(1)}%`;
+      document.getElementById('calc-availability-365').textContent = `${availability365.toFixed(1)}%`;
+      document.getElementById('calc-oee-actual').textContent = `${oeeActual.toFixed(1)}%`;
+      document.getElementById('calc-oee-365').textContent = `${oee365.toFixed(1)}%`;
+
+      oeeFormState.results = {
+        availabilityActual: availabilityActual.toFixed(1),
+        performance: performance.toFixed(1),
+        qualityRate: qualityRate.toFixed(1),
+        availability365: availability365.toFixed(1),
+        oeeActual: oeeActual.toFixed(1),
+        oee365: oee365.toFixed(1)
+      };
+    }
+
+    // ==================== OEE FORM SUBMISSION ====================
+    function loadOEEFormData() {
+      const productSelect = document.getElementById('oee-product');
+      productSelect.innerHTML = '<option value="">PILIH PRODUK</option>' + 
+        localData.produk.map(p => `<option value="${p.id}">${p.nama}</option>`).join('');
+      
+      document.getElementById('oee-date').value = new Date().toISOString().split('T')[0];
+      
+      if (localData.downtime && localData.downtime.length > 0) {
+        oeeFormState.odt = localData.downtime.map(d => ({ 
+          id: d.id, 
+          nama: d.nama, 
+          waktu_standard: d.waktu_standard, 
+          durasi: 0 
+        }));
+      }
+      
+      if (localData.line_stop_mesin && localData.line_stop_mesin.length > 0) {
+        oeeFormState.lineStopMesin = localData.line_stop_mesin.map(m => ({ 
+          id: m.id, 
+          nama: m.nama, 
+          durasi: 0, 
+          action: '', 
+          wr: '', 
+          isCustom: false 
+        }));
+      }
+      
+      if (localData.line_stop_non_mesin && localData.line_stop_non_mesin.length > 0) {
+        oeeFormState.lineStopNonMesin = localData.line_stop_non_mesin.map(m => ({ 
+          id: m.id, 
+          nama: m.nama, 
+          durasi: 0, 
+          action: '', 
+          checked: false, 
+          isCustom: false 
+        }));
+      }
+    }
+
+    async function submitOEE(event) {
+      event.preventDefault();
+      
+      const date = document.getElementById('oee-date').value;
+      const shift = document.getElementById('oee-shift').value;
+      const productId = document.getElementById('oee-product').value;
+      const batch = document.getElementById('oee-batch').value;
+      const outputActual = parseFloat(document.getElementById('oee-output-actual').value) || 0;
+
+      if (!date || !shift || !productId || !batch || outputActual === 0 || oeeFormState.selectedPackers.length === 0) {
+        showToast('SEMUA FIELD WAJIB DIISI', 'error');
+        return;
+      }
+
+      const invalidLSM = oeeFormState.lineStopMesin.find(lsm => parseFloat(lsm.durasi) >= 180 && !lsm.wr?.trim());
+      if (invalidLSM) {
+        showToast(`NO WR WAJIB UNTUK: ${invalidLSM.nama}`, 'error');
+        return;
+      }
+
+      const product = localData.produk.find(p => p.id === productId);
+      const reject = parseFloat(document.getElementById('oee-reject').value) || 0;
+
+      const record = {
+        id: crypto.randomUUID?.() || Date.now().toString(),
+        date,
+        shift,
+        product_id: productId,
+        product: product?.nama,
+        batch,
+        packers: oeeFormState.selectedPackers.map(p => p.nama).join(', '),
+        odt: JSON.stringify(oeeFormState.odt),
+        line_stop_mesin: JSON.stringify(oeeFormState.lineStopMesin),
+        line_stop_non_mesin: JSON.stringify(oeeFormState.lineStopNonMesin),
+        output_actual: outputActual,
+        target_output_actual: parseFloat(document.getElementById('oee-target-output').value) || 0,
+        reject: reject,
+        availability_actual: parseFloat(oeeFormState.results?.availabilityActual) || 0,
+        performance: parseFloat(oeeFormState.results?.performance) || 0,
+        quality_rate: parseFloat(oeeFormState.results?.qualityRate) || 0,
+        availability_365: parseFloat(oeeFormState.results?.availability365) || 0,
+        oee_actual: parseFloat(oeeFormState.results?.oeeActual) || 0,
+        oee_365: parseFloat(oeeFormState.results?.oee365) || 0,
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString()
+      };
+
+      // Save to Supabase if connected
+      let savedRecord = null;
+      if (isSupabaseConnected) {
+        savedRecord = await createDataSupabase('oee_records', record);
+      }
+
+      // Prepare local format
+      const localRecord = {
+        ...(savedRecord || record),
+        odt: oeeFormState.odt,
+        line_stop_mesin: oeeFormState.lineStopMesin,
+        line_stop_non_mesin: oeeFormState.lineStopNonMesin,
+        packers: oeeFormState.selectedPackers.map(p => p.nama).join(', '),
+        timestamp: new Date().toISOString()
+      };
+
+      // Always save to local storage
+      localData.oee_records.unshift(localRecord);
+      saveLocalData();
+      addAuditLog('INPUT OEE', `BATCH: ${batch}, PRODUK: ${product?.nama}, PACKER: ${localRecord.packers}, OEE: ${localRecord.oee_actual}%`);
+      
+      showToast('DATA OEE BERHASIL DISIMPAN', 'success');
+      resetOEEForm();
+      
+      filteredRecords = [...localData.oee_records];
+      updateDashboardData();
+      renderCharts();
+      renderPackerPerformance();
+      renderOEEHistory();
+    }
+
+    function resetOEEForm() {
+      document.getElementById('form-oee').reset();
+      document.getElementById('oee-date').value = new Date().toISOString().split('T')[0];
+      oeeFormState = {
+        selectedPackers: [],
+        odt: [],
+        lineStopMesin: [],
+        lineStopNonMesin: [],
+        shiftMinutes: 0,
+        results: {}
+      };
+      loadOEEFormData();
+      renderPackerList();
+      renderODTList();
+      renderLineStopMesinList();
+      renderLineStopNonMesinList();
+      document.getElementById('oee-target-output').value = 0;
+      document.getElementById('calc-availability-actual').textContent = '0%';
+      document.getElementById('calc-performance').textContent = '0%';
+      document.getElementById('calc-quality').textContent = '0%';
+      document.getElementById('calc-availability-365').textContent = '0%';
+      document.getElementById('calc-oee-actual').textContent = '0%';
+      document.getElementById('calc-oee-365').textContent = '0%';
+    }
+
+    // ==================== DASHBOARD FUNCTIONS ====================
+    function initDashboardFilters() {
+      const filterPacker = document.getElementById('filter-packer');
+      filterPacker.innerHTML = '<option value="">SEMUA PACKER</option>' +
+        localData.personil.map(p => `<option value="${p.nama}">${p.nama}</option>`).join('');
+      
+      const today = new Date();
+      const firstDay = new Date(today.getFullYear(), today.getMonth(), 1);
+      const lastDay = new Date(today.getFullYear(), today.getMonth() + 1, 0);
+      
+      const dateFrom = firstDay.toISOString().split('T')[0];
+      const dateTo = lastDay.toISOString().split('T')[0];
+      
+      document.getElementById('filter-date-from').value = dateFrom;
+      document.getElementById('filter-date-to').value = dateTo;
+      updateDateRangeDisplay();
+    }
+
+    function applyDashboardFilter() {
+      const dateFrom = document.getElementById('filter-date-from').value;
+      const dateTo = document.getElementById('filter-date-to').value;
+      const packer = document.getElementById('filter-packer').value;
+      const shift = document.getElementById('filter-shift').value;
+
+      filteredRecords = localData.oee_records.filter(r => {
+        const rDate = r.date;
+        const dateMatch = rDate >= dateFrom && rDate <= dateTo;
+        const packerMatch = !packer || r.packers.includes(packer);
+        const shiftMatch = !shift || r.shift === shift;
+        return dateMatch && packerMatch && shiftMatch;
+      });
+
+      updateDashboardData();
+      renderCharts();
+      renderPackerPerformance();
+      renderOEEHistory();
+    }
+
+    function updateDateRangeDisplay() {
+      const dateFrom = document.getElementById('filter-date-from').value;
+      const dateTo = document.getElementById('filter-date-to').value;
+      const displayEl = document.getElementById('date-range-display');
+      
+      if (dateFrom && dateTo) {
+        const fromDate = new Date(dateFrom + 'T00:00:00');
+        const toDate = new Date(dateTo + 'T00:00:00');
+        const fromFormatted = fromDate.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
+        const toFormatted = toDate.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
+        displayEl.textContent = `${fromFormatted} - ${toFormatted}`;
+      } else {
+        displayEl.textContent = '-';
+      }
+    }
+
+    function resetDashboardFilter() {
+      const today = new Date();
+      const firstDay = new Date(today.getFullYear(), today.getMonth(), 1);
+      const lastDay = new Date(today.getFullYear(), today.getMonth() + 1, 0);
+      
+      document.getElementById('filter-date-from').value = firstDay.toISOString().split('T')[0];
+      document.getElementById('filter-date-to').value = lastDay.toISOString().split('T')[0];
+      document.getElementById('filter-packer').value = '';
+      document.getElementById('filter-shift').value = '';
+      applyDashboardFilter();
+    }
+
+    function updateDashboard() {
+      initDashboardFilters();
+      applyDashboardFilter();
+    }
+
+    function updateDashboardData() {
+      if (filteredRecords.length === 0) {
+        document.getElementById('score-oee-actual').textContent = '0%';
+        document.getElementById('score-oee-365').textContent = '0%';
+        document.getElementById('score-total-output').textContent = '0';
+        document.getElementById('score-total-reject').textContent = '0';
+        
+        const cardOEE = document.getElementById('score-card-oee-actual');
+        cardOEE.style.background = 'linear-gradient(135deg, #10b981 0%, #34d399 100%)';
+        return;
+      }
+
+      let sumOeeActual = 0;
+      let countOeeActual = 0;
+      let sumOee365 = 0;
+      let countOee365 = 0;
+      let totalOutput = 0;
+      let totalReject = 0;
+
+      filteredRecords.forEach(r => {
+        const oeeActualVal = parseFloat(r.oee_actual ?? r.oeeActual ?? 0) || 0;
+        const oee365Val = parseFloat(r.oee_365 ?? r.oee365 ?? 0) || 0;
+        const outputVal = parseFloat(r.output_actual ?? r.outputActual ?? 0) || 0;
+        const rejectVal = parseFloat(r.reject ?? 0) || 0;
+
+        if (!isNaN(oeeActualVal) && oeeActualVal > 0) {
+          sumOeeActual += oeeActualVal;
+          countOeeActual++;
+        }
+        if (!isNaN(oee365Val) && oee365Val > 0) {
+          sumOee365 += oee365Val;
+          countOee365++;
+        }
+        if (!isNaN(outputVal)) totalOutput += outputVal;
+        if (!isNaN(rejectVal)) totalReject += rejectVal;
+      });
+
+      const avgOeeActual = countOeeActual > 0 ? sumOeeActual / countOeeActual : 0;
+      const avgOee365 = countOee365 > 0 ? sumOee365 / countOee365 : 0;
+
+      document.getElementById('score-oee-actual').textContent = `${avgOeeActual.toFixed(1)}%`;
+      document.getElementById('score-oee-365').textContent = `${avgOee365.toFixed(1)}%`;
+      document.getElementById('score-total-output').textContent = totalOutput.toLocaleString('id-ID');
+      document.getElementById('score-total-reject').textContent = totalReject.toLocaleString('id-ID');
+
+      const cardOEE = document.getElementById('score-card-oee-actual');
+      if (avgOeeActual < 88) {
+        cardOEE.style.background = 'linear-gradient(135deg, #ef4444 0%, #f87171 100%)';
+      } else {
+        cardOEE.style.background = 'linear-gradient(135deg, #10b981 0%, #34d399 100%)';
+      }
+    }
+
+    function renderCharts() {
+      renderOEETrendChart();
+      renderOEEMachineChart();
+      renderAPQABreakdownChart();
+      renderTopODTChart();
+      renderTopLineMesinChart();
+      renderTopLineNonMesinChart();
+      renderTopMinorStopChart();
+    }
+
+    function renderOEETrendChart() {
+      const last7Days = [];
+      for (let i = 6; i >= 0; i--) {
+        const d = new Date();
+        d.setDate(d.getDate() - i);
+        last7Days.push(d.toISOString().split('T')[0]);
+      }
+
+      const trendData = last7Days.map(date => {
+        const dayRecords = filteredRecords.filter(r => r.date === date);
+        if (dayRecords.length === 0) return 0;
+        
+        let sum = 0, count = 0;
+        dayRecords.forEach(rec => {
+          let val = parseFloat(rec.oee_actual) || parseFloat(rec.oeeActual) || parseFloat(rec.oee365) || parseFloat(rec.oee_365) || 0;
+          if (!isNaN(val) && val > 0) {
+            sum += val;
+            count++;
+          }
+        });
+        return count > 0 ? sum / count : 0;
+      });
+
+      const ctx = document.getElementById('chart-oee-trend').getContext('2d');
+      if (dashboardCharts.oeeTrend) dashboardCharts.oeeTrend.destroy();
+      
+      dashboardCharts.oeeTrend = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: last7Days.map(d => new Date(d).toLocaleDateString('id-ID', { day: '2-digit', month: 'short' })),
+          datasets: [{
+            label: 'OEE TREND',
+            data: trendData,
+            borderColor: '#ec4899',
+            backgroundColor: 'rgba(236, 72, 153, 0.1)',
+            borderWidth: 3,
+            tension: 0.4,
+            fill: true,
+            pointRadius: 5,
+            pointBackgroundColor: '#ec4899'
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            y: { beginAtZero: true, max: 100, ticks: { callback: v => v + '%' } }
+          }
+        }
+      });
+    }
+
+    function renderOEEMachineChart() {
+      const machineOEE = {};
+      filteredRecords.forEach(r => {
+        const product = r.product || 'UNKNOWN';
+        const val = parseFloat(r.oee_actual ?? r.oeeActual ?? 0) || 0;
+        if (!machineOEE[product]) machineOEE[product] = [];
+        if (!isNaN(val) && val > 0) {
+          machineOEE[product].push(val);
+        }
+      });
+
+      const labels = Object.keys(machineOEE);
+      const data = Object.values(machineOEE).map(arr => arr.length > 0 ? arr.reduce((a, b) => a + b, 0) / arr.length : 0);
+
+      const ctx = document.getElementById('chart-oee-machine').getContext('2d');
+      if (dashboardCharts.oeeMachine) dashboardCharts.oeeMachine.destroy();
+      
+      dashboardCharts.oeeMachine = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: labels.length > 0 ? labels : ['NO DATA'],
+          datasets: [{
+            label: 'OEE ACTUAL %',
+            data: data,
+            backgroundColor: ['#ec4899', '#a855f7', '#8b5cf6', '#6366f1', '#0ea5e9'],
+            borderRadius: 8
+          }]
+        },
+        options: {
+          indexAxis: 'y',
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: { x: { beginAtZero: true, max: 100, ticks: { callback: v => v + '%' } } }
+        }
+      });
+    }
+
+    function renderAPQABreakdownChart() {
+      if (filteredRecords.length === 0) return;
+
+      let sumA = 0, countA = 0;
+      let sumP = 0, countP = 0;
+      let sumQ = 0, countQ = 0;
+      let sumA365 = 0, countA365 = 0;
+
+      filteredRecords.forEach(r => {
+        const a = parseFloat(r.availability_actual) || parseFloat(r.availabilityActual) || 0;
+        const p = parseFloat(r.performance) || 0;
+        const q = parseFloat(r.quality_rate) || parseFloat(r.qualityRate) || 0;
+        const a365 = parseFloat(r.availability_365) || parseFloat(r.availability365) || 0;
+
+        if (!isNaN(a) && a > 0) { sumA += a; countA++; }
+        if (!isNaN(p) && p > 0) { sumP += p; countP++; }
+        if (!isNaN(q) && q > 0) { sumQ += q; countQ++; }
+        if (!isNaN(a365) && a365 > 0) { sumA365 += a365; countA365++; }
+      });
+
+      const avgA = countA > 0 ? sumA / countA : 0;
+      const avgP = countP > 0 ? sumP / countP : 0;
+      const avgQ = countQ > 0 ? sumQ / countQ : 0;
+      const avgA365 = countA365 > 0 ? sumA365 / countA365 : 0;
+
+      const ctx = document.getElementById('chart-apqa-breakdown').getContext('2d');
+      if (dashboardCharts.apqa) dashboardCharts.apqa.destroy();
+      
+      dashboardCharts.apqa = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: ['AVAILABILITY ACTUAL', 'PERFORMANCE', 'QUALITY', 'AVAILABILITY 365'],
+          datasets: [{
+            label: '%',
+            data: [avgA, avgP, avgQ, avgA365],
+            backgroundColor: ['#3b82f6', '#8b5cf6', '#10b981', '#f59e0b'],
+            borderRadius: 8
+          }]
+        },
+        options: {
+          indexAxis: 'y',
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: { x: { beginAtZero: true, max: 100, ticks: { callback: v => v + '%' } } }
+        }
+      });
+    }
+
+    function renderTopODTChart() {
+      const odtMap = {};
+      filteredRecords.forEach(r => {
+        let odt = r.odt;
+        
+        if (typeof odt === 'string') {
+          try {
+            odt = JSON.parse(odt);
+          } catch (e) {
+            odt = [];
+          }
+        }
+        
+        if (!Array.isArray(odt)) odt = [];
+        
+        odt.forEach(item => {
+          const name = item?.nama || 'UNKNOWN';
+          const durasi = parseFloat(item?.durasi) || 0;
+          odtMap[name] = (odtMap[name] || 0) + durasi;
+        });
+      });
+
+      const sorted = Object.entries(odtMap).sort((a, b) => b[1] - a[1]).slice(0, 10);
+      const labels = sorted.length > 0 ? sorted.map(item => item[0]) : ['NO DATA'];
+      const data = sorted.length > 0 ? sorted.map(item => item[1]) : [0];
+
+      const ctx = document.getElementById('chart-top-odt').getContext('2d');
+      if (dashboardCharts.topODT) dashboardCharts.topODT.destroy();
+      
+      dashboardCharts.topODT = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: labels,
+          datasets: [{
+            label: 'MENIT',
+            data: data,
+            backgroundColor: '#f59e0b',
+            borderRadius: 8
+          }]
+        },
+        options: {
+          indexAxis: 'y',
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: { x: { beginAtZero: true } }
+        }
+      });
+    }
+
+    function renderTopLineMesinChart() {
+      const mesinMap = {};
+      filteredRecords.forEach(r => {
+        let lsm = r.line_stop_mesin || r.lineStopMesin;
+        
+        if (typeof lsm === 'string') {
+          try {
+            lsm = JSON.parse(lsm);
+          } catch (e) {
+            lsm = [];
+          }
+        }
+        
+        if (!Array.isArray(lsm)) lsm = [];
+        
+        lsm.forEach(item => {
+          const name = item?.nama || 'UNKNOWN';
+          const durasi = parseFloat(item?.durasi) || 0;
+          mesinMap[name] = (mesinMap[name] || 0) + durasi;
+        });
+      });
+
+      const sorted = Object.entries(mesinMap).sort((a, b) => b[1] - a[1]).slice(0, 10);
+      const labels = sorted.length > 0 ? sorted.map(item => item[0]) : ['NO DATA'];
+      const data = sorted.length > 0 ? sorted.map(item => item[1]) : [0];
+
+      const ctx = document.getElementById('chart-top-line-mesin').getContext('2d');
+      if (dashboardCharts.topLineMesin) dashboardCharts.topLineMesin.destroy();
+      
+      dashboardCharts.topLineMesin = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: labels,
+          datasets: [{
+            label: 'MENIT',
+            data: data,
+            backgroundColor: '#8b5cf6',
+            borderRadius: 8
+          }]
+        },
+        options: {
+          indexAxis: 'y',
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: { x: { beginAtZero: true } }
+        }
+      });
+    }
+
+    function renderTopLineNonMesinChart() {
+      const nonMesinMap = {};
+      filteredRecords.forEach(r => {
+        let lsnm = r.line_stop_non_mesin || r.lineStopNonMesin;
+        
+        if (typeof lsnm === 'string') {
+          try {
+            lsnm = JSON.parse(lsnm);
+          } catch (e) {
+            lsnm = [];
+          }
+        }
+        
+        if (!Array.isArray(lsnm)) lsnm = [];
+        
+        lsnm.forEach(item => {
+          if (item?.checked) {
+            const name = item?.nama || 'UNKNOWN';
+            const durasi = parseFloat(item?.durasi) || 0;
+            nonMesinMap[name] = (nonMesinMap[name] || 0) + durasi;
+          }
+        });
+      });
+
+      const sorted = Object.entries(nonMesinMap).sort((a, b) => b[1] - a[1]).slice(0, 10);
+      const labels = sorted.length > 0 ? sorted.map(item => item[0]) : ['NO DATA'];
+      const data = sorted.length > 0 ? sorted.map(item => item[1]) : [0];
+
+      const ctx = document.getElementById('chart-top-line-non-mesin').getContext('2d');
+      if (dashboardCharts.topLineNonMesin) dashboardCharts.topLineNonMesin.destroy();
+      
+      dashboardCharts.topLineNonMesin = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: labels,
+          datasets: [{
+            label: 'MENIT',
+            data: data,
+            backgroundColor: '#10b981',
+            borderRadius: 8
+          }]
+        },
+        options: {
+          indexAxis: 'y',
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: { x: { beginAtZero: true } }
+        }
+      });
+    }
+
+    function renderTopMinorStopChart() {
+      const minorMap = {};
+      filteredRecords.forEach(r => {
+        let lsnm = r.line_stop_non_mesin || r.lineStopNonMesin;
+        
+        if (typeof lsnm === 'string') {
+          try {
+            lsnm = JSON.parse(lsnm);
+          } catch (e) {
+            lsnm = [];
+          }
+        }
+        
+        if (!Array.isArray(lsnm)) lsnm = [];
+        
+        lsnm.forEach(item => {
+          if (item?.checked && item?.nama && item.nama.toUpperCase().includes('MINOR')) {
+            const name = item.nama;
+            minorMap[name] = (minorMap[name] || 0) + 1;
+          }
+        });
+      });
+
+      const sorted = Object.entries(minorMap).sort((a, b) => b[1] - a[1]).slice(0, 10);
+      const labels = sorted.length > 0 ? sorted.map(item => item[0]) : ['NO DATA'];
+      const data = sorted.length > 0 ? sorted.map(item => item[1]) : [0];
+
+      const ctx = document.getElementById('chart-top-minor-stop').getContext('2d');
+      if (dashboardCharts.topMinorStop) dashboardCharts.topMinorStop.destroy();
+      
+      dashboardCharts.topMinorStop = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: labels,
+          datasets: [{
+            label: 'KALI',
+            data: data,
+            backgroundColor: '#ec4899',
+            borderRadius: 8
+          }]
+        },
+        options: {
+          indexAxis: 'y',
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: { x: { beginAtZero: true } }
+        }
+      });
+    }
+
+    function renderPackerPerformance() {
+      const packerMap = {};
+      
+      filteredRecords.forEach(r => {
+        const packers = r.packers?.split(', ') || [];
+        const packerCount = packers.length > 0 ? packers.length : 1;
+        
+        packers.forEach(packer => {
+          if (!packer) return;
+          if (!packerMap[packer]) {
+            packerMap[packer] = {
+              nama: packer,
+              oeeValues: [],
+              totalOutput: 0,
+              totalTarget: 0,
+              records: 0
+            };
+          }
+          
+          let oeeVal = parseFloat(r.oee_actual) || parseFloat(r.oeeActual) || 0;
+          if (oeeVal > 0) packerMap[packer].oeeValues.push(oeeVal);
+          
+          let outputVal = parseFloat(r.output_actual) || parseFloat(r.outputActual) || 0;
+          packerMap[packer].totalOutput += (outputVal / packerCount);
+          packerMap[packer].records += 1;
+          
+          if (r.target_output_actual) {
+            const targetPerPacker = parseFloat(r.target_output_actual) / packerCount;
+            packerMap[packer].totalTarget += targetPerPacker;
+          }
+        });
+      });
+
+      const performanceData = Object.values(packerMap).sort((a, b) => {
+        const avgA = a.oeeValues.length > 0 ? a.oeeValues.reduce((x, y) => x + y, 0) / a.oeeValues.length : 0;
+        const avgB = b.oeeValues.length > 0 ? b.oeeValues.reduce((x, y) => x + y, 0) / b.oeeValues.length : 0;
+        return avgB - avgA;
+      });
+      
+      const tbody = document.getElementById('table-packer-performance');
+      if (performanceData.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="7" class="text-center text-gray-400 py-8">BELUM ADA DATA</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = performanceData.map((p, idx) => {
+        const avgOEE = p.oeeValues.length > 0 ? p.oeeValues.reduce((a, b) => a + b, 0) / p.oeeValues.length : 0;
+        const achievement = p.totalTarget > 0 ? (p.totalOutput / p.totalTarget * 100).toFixed(1) : 0;
+        return `
+          <tr>
+            <td>${idx + 1}</td>
+            <td>${p.nama}</td>
+            <td>${avgOEE.toFixed(1)}%</td>
+            <td>${p.totalOutput.toLocaleString('id-ID', { maximumFractionDigits: 1 })}</td>
+            <td>${p.totalTarget.toLocaleString('id-ID', { maximumFractionDigits: 1 })}</td>
+            <td>${achievement}%</td>
+            <td>${p.records}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function renderOEEHistory() {
+      const tbody = document.getElementById('table-oee-history');
+      if (filteredRecords.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="14" class="text-center text-gray-400 py-8">BELUM ADA DATA</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = filteredRecords.slice(0, 50).map(r => {
+        const outputActual = parseFloat(r.output_actual) || parseFloat(r.outputActual) || 0;
+        const reject = parseFloat(r.reject) || 0;
+        const availabilityActual = parseFloat(r.availability_actual) || parseFloat(r.availabilityActual) || 0;
+        const performance = parseFloat(r.performance) || 0;
+        const qualityRate = parseFloat(r.quality_rate) || parseFloat(r.qualityRate) || 0;
+        const oeeActual = parseFloat(r.oee_actual) || parseFloat(r.oeeActual) || 0;
+        const oee365 = parseFloat(r.oee_365) || parseFloat(r.oee365) || 0;
+
+        let lineStopMesin = r.line_stop_mesin || r.lineStopMesin || [];
+        if (typeof lineStopMesin === 'string') {
+          try {
+            lineStopMesin = JSON.parse(lineStopMesin);
+          } catch (e) {
+            lineStopMesin = [];
+          }
+        }
+        if (!Array.isArray(lineStopMesin)) lineStopMesin = [];
+
+        const wrNumbers = lineStopMesin
+          ?.filter(lsm => lsm?.wr && parseFloat(lsm.durasi) >= 180)
+          ?.map(lsm => lsm.wr)
+          ?.join(', ') || '-';
+        
+        return `
+          <tr>
+            <td>${r.date}</td>
+            <td>${r.shift}</td>
+            <td>${r.batch}</td>
+            <td>${r.packers || '-'}</td>
+            <td>${r.product || '-'}</td>
+            <td>${outputActual}</td>
+            <td>${reject}</td>
+            <td>${availabilityActual.toFixed(1)}%</td>
+            <td>${performance.toFixed(1)}%</td>
+            <td>${qualityRate.toFixed(1)}%</td>
+            <td><strong>${oeeActual.toFixed(1)}%</strong></td>
+            <td>${oee365.toFixed(1)}%</td>
+            <td>${wrNumbers}</td>
+            <td>-</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    // ==================== AUDIT LOG ====================
+    function addAuditLog(activity, detail) {
+      const log = {
+        id: Date.now().toString(),
+        timestamp: new Date().toISOString(),
+        activity: activity,
+        detail: detail
+      };
+      
+      localData.audit_trail.unshift(log);
+      
+      // Save to Supabase if connected
+      if (isSupabaseConnected) {
+        createDataSupabase('audit_trail', log).catch(err => {
+          console.warn('Failed to save audit log to Supabase:', err);
+        });
+      }
+      
+      saveLocalData();
+      renderAuditTable();
+    }
+
+    // ==================== TOAST ====================
+    function showToast(message, type) {
+      const toast = document.createElement('div');
+      toast.className = `toast ${type}`;
+      toast.textContent = message;
+      document.getElementById('toast-container').appendChild(toast);
+      
+      setTimeout(() => {
+        toast.remove();
+      }, 3000);
+    }
+
+    // ==================== STARTUP ====================
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', initApp);
+    } else {
+      initApp();
+    }
+  </script>
+</body>
+</html>
